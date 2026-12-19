@@ -10,16 +10,16 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
   const { siteId, token } = await searchParams;
 
   return (
-    <div className="flex min-h-screen flex-col bg-white">
+    <div className="flex min-h-screen flex-col bg-[#FBF6EC] text-[#0D1D2C]">
       <SiteHeader activePath="/history" />
       <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-12 sm:px-8 sm:py-16">
-        <header className="mb-8 space-y-1.5">
-          <h1 className="text-[28px] font-semibold tracking-[-0.03em] text-[#0F172A]">
-            Audit history &amp; comparison
+        <header className="mb-8 space-y-2">
+          <h1 className="font-serif text-[28px] font-medium leading-[1.1] tracking-[-0.025em] text-[#0D1D2C] sm:text-[34px]">
+            Audit history
           </h1>
-          <p className="text-[14.5px] text-[#64748B]">
-            Review past audits saved in this browser, re-audit after shipping
-            improvements, and compare findings side by side.
+          <p className="max-w-xl text-[15px] text-[#5E5A52]">
+            Review audits saved in this browser. Run again after edits and
+            compare findings side by side.
           </p>
         </header>
 

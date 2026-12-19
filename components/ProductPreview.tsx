@@ -1,215 +1,301 @@
 "use client";
 
-import { useState } from "react";
-import { motion } from "framer-motion";
-import {
-  SAMPLE_PREVIEW_FINDINGS,
-  SAMPLE_PREVIEW_GOAL,
-  SAMPLE_PREVIEW_URL,
-} from "@/lib/sample-preview";
-import type { FindingViewport } from "@/lib/audit-types";
-import { FindingCard } from "./FindingCard";
-import { ScreenshotTabs, type ActiveViewportTab } from "./ScreenshotTabs";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Pause, Play } from "lucide-react";
 
-function DesktopExampleFrame({
-  activeFindingId,
-}: {
-  activeFindingId: string;
-}) {
-  const highlightCta = activeFindingId === "preview-1";
-  const highlightHeadline = activeFindingId === "preview-3";
+type DemoKey = "mobile_cta" | "hero_clarity" | "cookie_modal";
 
-  return (
-    <div className="bg-white p-4 text-left text-[#0F172A] sm:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECEEF2] pb-4">
-        <div className="flex shrink-0 items-center gap-2">
-          <div className="h-3.5 w-3.5 rounded-[4px] bg-[#0F172A]" />
-          <span className="whitespace-nowrap text-[12px] font-semibold tracking-tight">
-            Northbeam Ops
-          </span>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-[#64748B] sm:gap-5">
-          <span className="hidden sm:inline">Features</span>
-          <span className="hidden sm:inline">Pricing</span>
-          <span>Docs</span>
-          <span
-            className={`whitespace-nowrap rounded-md border px-2.5 py-1 transition-all duration-200 ${
-              highlightCta
-                ? "border-[#2563EB] bg-[#EFF6FF] font-medium text-[#1D4ED8] ring-2 ring-[#2563EB]/20"
-                : "border-[#E5E7EB] text-[#475569]"
-            }`}
-          >
-            Book demo
-          </span>
-        </div>
-      </div>
-
-      <div className="grid gap-8 py-9 sm:grid-cols-12 sm:items-center">
-        <div className="space-y-3.5 sm:col-span-7">
-          <div
-            className={`rounded-lg p-1.5 -m-1.5 transition-all duration-200 ${
-              highlightHeadline
-                ? "bg-[#EFF6FF]/60 ring-2 ring-[#2563EB]/30"
-                : ""
-            }`}
-          >
-            <p className="text-[22px] font-semibold leading-[1.15] tracking-[-0.03em] text-[#0F172A] sm:text-[26px]">
-              Move faster with effortless alignment.
-            </p>
-            <p className="mt-2.5 max-w-sm text-[12.5px] leading-relaxed text-[#64748B]">
-              A workspace built for modern operators who care about execution
-              speed and clarity across teams.
-            </p>
-          </div>
-
-          <div className="pt-2">
-            <div
-              className={`inline-flex items-center gap-2 rounded-md border border-dashed px-2.5 py-1.5 font-mono text-[10.5px] transition-all duration-200 ${
-                highlightCta
-                  ? "border-[#DC2626] bg-[#FEF2F2] text-[#991B1B] ring-2 ring-[#DC2626]/15"
-                  : "border-[#FCA5A5] bg-[#FEF2F2]/60 text-[#B91C1C]"
-              }`}
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-[#DC2626]" />
-              01 · No primary demo CTA here
-            </div>
-          </div>
-        </div>
-
-        <div className="space-y-2.5 rounded-lg border border-[#ECEEF2] bg-[#FAFAFB] p-4 sm:col-span-5">
-          <div className="h-2.5 w-2/3 rounded bg-[#E2E8F0]" />
-          <div className="h-2 w-full rounded bg-[#E5E7EB]" />
-          <div className="h-2 w-5/6 rounded bg-[#E5E7EB]" />
-          <div className="grid grid-cols-3 gap-2 pt-3">
-            <div className="h-12 rounded-md border border-[#ECEEF2] bg-white" />
-            <div className="h-12 rounded-md border border-[#ECEEF2] bg-white" />
-            <div className="h-12 rounded-md border border-[#ECEEF2] bg-white" />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+interface DemoScenario {
+  id: DemoKey;
+  tabLabel: string;
+  site: string;
+  viewportLabel: string;
+  priority: string;
+  issueText: string;
+  fixText: string;
 }
 
-function MobileExampleFrame({
-  activeFindingId,
-}: {
-  activeFindingId: string;
-}) {
-  const highlightBanner = activeFindingId === "preview-2";
-  const highlightHeadline = activeFindingId === "preview-3";
+/**
+ * Illustrative audit examples formatted from real usability checks.
+ */
+const DEMO_SCENARIOS: readonly DemoScenario[] = [
+  {
+    id: "mobile_cta",
+    tabLabel: "Mobile CTA",
+    site: "example.app",
+    viewportLabel: "Mobile 390×844",
+    priority: "High",
+    issueText: "Primary button pushed near the bottom.",
+    fixText: "Move it right below the headline.",
+  },
+  {
+    id: "hero_clarity",
+    tabLabel: "Headline clarity",
+    site: "example.app",
+    viewportLabel: "Desktop 1440×900",
+    priority: "Medium",
+    issueText: "Slogan hides what the product does.",
+    fixText: "Add a clear product line above it.",
+  },
+  {
+    id: "cookie_modal",
+    tabLabel: "Cookie banner",
+    site: "example.app",
+    viewportLabel: "Mobile 390×844",
+    priority: "Medium",
+    issueText: "Cookie banner hides key content.",
+    fixText: "Use a slim bottom strip instead.",
+  },
+];
+
+const CALM_EASE = [0.16, 1, 0.3, 1] as const;
+const AUTO_ADVANCE_MS = 12000;
+
+function MiniViewportVisual({ activeId }: { activeId: DemoKey }) {
+  if (activeId === "mobile_cta") {
+    return (
+      <div className="mx-auto w-[196px] rounded-[14px] bg-white p-3 shadow-[0_12px_30px_-20px_rgba(13,29,44,0.28)]">
+        <div className="mb-2.5 flex items-center justify-between border-b border-[#F2ECE1] pb-2">
+          <span className="h-1.5 w-8 rounded-full bg-[#0D1D2C]/80" />
+          <span className="h-1.5 w-3 rounded-full bg-[#DDD3C3]" />
+        </div>
+        <div className="space-y-1.5">
+          <div className="h-2 w-4/5 rounded bg-[#0D1D2C]/75" />
+          <div className="h-1.5 w-3/5 rounded bg-[#DDD3C3]" />
+        </div>
+        <div className="mt-2.5 space-y-1.5">
+          <div className="h-5 rounded bg-[#F3EADA]" />
+          <div className="h-5 rounded bg-[#F3EADA]" />
+          <div className="h-5 rounded bg-[#F3EADA]" />
+        </div>
+        <motion.div
+          initial={{ opacity: 0.45 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.75, delay: 0.4, ease: CALM_EASE }}
+          className="mt-2.5 rounded bg-[#F7E6C4] px-2 py-1.5 text-center text-[10px] font-medium text-[#6D480E]"
+        >
+          Start building pushed down
+        </motion.div>
+      </div>
+    );
+  }
+
+  if (activeId === "hero_clarity") {
+    return (
+      <div className="mx-auto w-full max-w-[270px] rounded-[14px] bg-white p-4 shadow-[0_12px_30px_-20px_rgba(13,29,44,0.28)]">
+        <div className="mb-3 flex items-center justify-between border-b border-[#F2ECE1] pb-2">
+          <div className="flex gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#DDD3C3]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#DDD3C3]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#DDD3C3]" />
+          </div>
+          <span className="font-mono text-[9px] text-[#7D776C]">
+            1440×900
+          </span>
+        </div>
+        <motion.div
+          initial={{ opacity: 0.45 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.75, delay: 0.4, ease: CALM_EASE }}
+          className="rounded bg-[#F7E6C4]/90 px-3 py-2.5"
+        >
+          <p className="text-[11px] font-semibold tracking-tight text-[#0D1D2C]">
+            MOVE FAST STAY AHEAD
+          </p>
+          <p className="mt-0.5 text-[9.5px] text-[#6D480E]">
+            Product unclear
+          </p>
+        </motion.div>
+        <div className="mt-3 space-y-1.5 px-0.5">
+          <div className="h-1.5 w-full rounded bg-[#E6DDD0]" />
+          <div className="h-1.5 w-3/4 rounded bg-[#EFE8DC]" />
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="bg-white text-left text-[#0F172A]">
-      <div
-        className={`border-b px-3 py-2 text-center text-[10px] font-medium transition-all duration-200 ${
-          highlightBanner
-            ? "border-[#D97706] bg-[#FFFBEB] text-[#92400E] ring-2 ring-inset ring-[#D97706]/25"
-            : "border-[#FDE68A] bg-[#FFFBEB]/70 text-[#92400E]"
-        }`}
+    <div className="mx-auto w-[196px] overflow-hidden rounded-[14px] bg-white pt-3 shadow-[0_12px_30px_-20px_rgba(13,29,44,0.28)]">
+      <div className="px-3">
+        <div className="mb-2.5 flex items-center justify-between border-b border-[#F2ECE1] pb-2">
+          <span className="h-1.5 w-8 rounded-full bg-[#0D1D2C]/80" />
+          <span className="h-1.5 w-3 rounded-full bg-[#DDD3C3]" />
+        </div>
+        <div className="space-y-1.5">
+          <div className="h-2 w-4/5 rounded bg-[#0D1D2C]/75" />
+          <div className="h-1.5 w-3/5 rounded bg-[#DDD3C3]" />
+        </div>
+        <div className="mt-2.5 flex gap-1.5">
+          <span className="h-4 w-14 rounded-full bg-[#0D1D2C]/85" />
+          <span className="h-4 w-12 rounded-full bg-[#EFE8DC]" />
+        </div>
+        <div className="mt-2.5 flex gap-1.5 opacity-40">
+          <span className="h-2.5 flex-1 rounded bg-[#E6DDD0]" />
+          <span className="h-2.5 flex-1 rounded bg-[#E6DDD0]" />
+          <span className="h-2.5 flex-1 rounded bg-[#E6DDD0]" />
+        </div>
+      </div>
+      <motion.div
+        initial={{ opacity: 0.45 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.75, delay: 0.4, ease: CALM_EASE }}
+        className="mt-2.5 bg-[#F7E6C4] px-3 py-3 text-center"
       >
-        02 · Tall promo banner pushes hero down
-      </div>
-      <div className="flex items-center justify-between border-b border-[#ECEEF2] px-4 py-3">
-        <div className="flex items-center gap-1.5">
-          <div className="h-3 w-3 rounded-[3px] bg-[#0F172A]" />
-          <span className="text-[11px] font-semibold">Northbeam Ops</span>
-        </div>
-        <div className="space-y-1">
-          <div className="h-0.5 w-4 rounded-full bg-[#334155]" />
-          <div className="h-0.5 w-4 rounded-full bg-[#334155]" />
-        </div>
-      </div>
-      <div className="space-y-3 px-4 pb-6 pt-10">
-        <div
-          className={`rounded-md p-1.5 -m-1.5 transition-all duration-200 ${
-            highlightHeadline
-              ? "bg-[#EFF6FF]/60 ring-2 ring-[#2563EB]/30"
-              : ""
-          }`}
-        >
-          <p className="text-[18px] font-semibold leading-snug tracking-[-0.02em]">
-            Move faster with effortless alignment.
-          </p>
-          <p className="mt-2 text-[11.5px] leading-relaxed text-[#64748B]">
-            A workspace built for modern operators who care about execution
-            speed and clarity across teams.
-          </p>
-        </div>
-        <div className="pt-8">
-          <div className="rounded-md border border-dashed border-[#F59E0B] bg-[#FFFBEB] px-2 py-2 text-center font-mono text-[10px] text-[#92400E]">
-            Primary action clipped near fold
-          </div>
-        </div>
-      </div>
+        <p className="text-[10px] font-medium text-[#6D480E]">
+          Banner covers 30% of view
+        </p>
+        <p className="mt-0.5 text-[9px] text-[#7B5212]">
+          Logos hidden underneath
+        </p>
+      </motion.div>
     </div>
   );
 }
 
 export function ProductPreview() {
-  const [activeTab, setActiveTab] = useState<ActiveViewportTab>("desktop");
-  const [activeFindingId, setActiveFindingId] = useState<string>("preview-1");
-  const [highlighted, setHighlighted] = useState(false);
+  const [activeId, setActiveId] = useState<DemoKey>("mobile_cta");
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [isHovering, setIsHovering] = useState(false);
 
-  function focusFinding(findingId: string, viewport: FindingViewport) {
-    setActiveFindingId(findingId);
-    setActiveTab(viewport === "mobile" ? "mobile" : "desktop");
-    setHighlighted(true);
-    window.setTimeout(() => setHighlighted(false), 1100);
-  }
+  const activeIndex = DEMO_SCENARIOS.findIndex((s) => s.id === activeId);
+  const scenario = DEMO_SCENARIOS[activeIndex] ?? DEMO_SCENARIOS[0]!;
+  const autoRunning = isPlaying && !isHovering;
+
+  useEffect(() => {
+    if (!autoRunning) return;
+    const timer = window.setInterval(() => {
+      setActiveId((prev) => {
+        const idx = DEMO_SCENARIOS.findIndex((s) => s.id === prev);
+        return DEMO_SCENARIOS[(idx + 1) % DEMO_SCENARIOS.length]!.id;
+      });
+    }, AUTO_ADVANCE_MS);
+    return () => window.clearInterval(timer);
+  }, [autoRunning]);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-      className="space-y-5"
+    <div
+      className="bg-sunset-stage relative mx-auto max-w-5xl overflow-hidden rounded-[24px] px-4 py-7 sm:px-8 sm:py-9"
+      onMouseEnter={() => setIsHovering(true)}
+      onMouseLeave={() => setIsHovering(false)}
     >
-      <div className="flex flex-col gap-1.5 px-1 text-left sm:flex-row sm:items-end sm:justify-between">
-        <p className="text-[13px] text-[#525866]">
-          <span className="font-medium text-[#0F172A]">Goal: </span>
-          {SAMPLE_PREVIEW_GOAL}
-        </p>
-        <span className="shrink-0 text-[11.5px] font-medium text-[#64748B]">
-          Sample preview · Illustrative data
-        </span>
+      {/* Pure editorial underline tabs */}
+      <div className="mb-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+        <div
+          role="tablist"
+          aria-label="Live audit examples"
+          className="inline-flex items-center gap-5 sm:gap-7"
+        >
+          {DEMO_SCENARIOS.map((item) => {
+            const isActive = item.id === activeId;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveId(item.id)}
+                className={`relative pb-1.5 text-[13px] font-medium transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C99038] sm:text-[13.5px] ${
+                  isActive
+                    ? "text-[#0D1D2C]"
+                    : "text-[#5E4A36]/75 hover:text-[#0D1D2C]"
+                }`}
+              >
+                {item.tabLabel}
+                {isActive && (
+                  <motion.span
+                    layoutId="demo-tab-underline"
+                    transition={{ duration: 0.45, ease: CALM_EASE }}
+                    className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#0D1D2C]"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setIsPlaying((prev) => !prev)}
+          aria-label={isPlaying ? "Pause demo rotation" : "Play demo rotation"}
+          className="inline-flex h-7 w-7 -translate-y-[3px] items-center justify-center rounded-full text-[#5E4A36] transition-colors hover:bg-white/60 hover:text-[#0D1D2C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C99038]"
+        >
+          {isPlaying ? (
+            <Pause className="h-3.5 w-3.5" />
+          ) : (
+            <Play className="h-3.5 w-3.5 translate-x-[0.5px]" />
+          )}
+        </button>
       </div>
 
-      <ScreenshotTabs
-        url={SAMPLE_PREVIEW_URL}
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        desktopSlot={<DesktopExampleFrame activeFindingId={activeFindingId} />}
-        mobileSlot={<MobileExampleFrame activeFindingId={activeFindingId} />}
-        highlighted={highlighted}
-        label="Sample"
-        showScanBeam
-      />
-
-      <div className="grid gap-3 pt-1">
-        {SAMPLE_PREVIEW_FINDINGS.map((finding, index) => (
+      {/* Serene horizontal editorial card — zero badges, zero icons, zero nested boxes */}
+      <div className="relative mx-auto max-w-4xl overflow-hidden rounded-[20px] bg-white shadow-[0_24px_60px_-30px_rgba(13,29,44,0.28)]">
+        <AnimatePresence mode="wait" initial={false}>
           <motion.div
-            key={finding.id}
-            initial={{ opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{
-              duration: 0.38,
-              delay: index * 0.06,
-              ease: [0.22, 1, 0.36, 1],
-            }}
+            key={scenario.id}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.45, ease: CALM_EASE }}
+            className="grid md:grid-cols-12"
           >
-            <FindingCard
-              finding={finding}
-              index={index}
-              selected={activeFindingId === finding.id}
-              onSelect={focusFinding}
-              onViewScreenshot={(vp) => focusFinding(finding.id, vp)}
-            />
+            {/* Left calm visual stage */}
+            <div className="flex min-h-[240px] items-center justify-center bg-[#F7F2E8] p-7 md:col-span-5 md:p-8">
+              <MiniViewportVisual activeId={scenario.id} />
+            </div>
+
+            {/* Right pure typographic readout */}
+            <div className="flex flex-col justify-center p-6 sm:p-8 md:col-span-7">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#EFE8DC] pb-3.5 text-[12.5px]">
+                <span className="font-medium text-[#0D1D2C]">
+                  {scenario.site}
+                </span>
+                <span className="font-mono text-[11px] text-[#7D776C]">
+                  {scenario.viewportLabel} · {scenario.priority}
+                </span>
+              </div>
+
+              <motion.p
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.35, ease: CALM_EASE }}
+                className="mt-5 font-serif text-[22px] font-medium leading-[1.25] tracking-[-0.015em] text-[#0D1D2C] sm:text-[25px]"
+              >
+                {scenario.issueText}
+              </motion.p>
+
+              <motion.div
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.75, ease: CALM_EASE }}
+                className="mt-5 border-t border-[#EFE8DC] pt-4"
+              >
+                <p className="text-[11.5px] font-medium text-[#9A6B21]">
+                  Fix
+                </p>
+                <p className="mt-1 text-[14px] leading-relaxed text-[#4A453D]">
+                  {scenario.fixText}
+                </p>
+              </motion.div>
+            </div>
           </motion.div>
-        ))}
+        </AnimatePresence>
+
+        {/* Subtle 2px gold hairline along bottom edge */}
+        <div className="h-[2px] w-full bg-[#EFE8DC]">
+          <motion.div
+            key={`${activeId}-${autoRunning ? "play" : "pause"}`}
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: autoRunning ? 1 : 0 }}
+            transition={{
+              duration: autoRunning ? AUTO_ADVANCE_MS / 1000 : 0.25,
+              ease: "linear",
+            }}
+            style={{ transformOrigin: "left" }}
+            className="h-full w-full bg-[#C99038]"
+          />
+        </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

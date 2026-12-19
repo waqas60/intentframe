@@ -3,30 +3,33 @@ import { BrandMark } from "./BrandMark";
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-[#ECEEF2] bg-white">
-      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-10 text-xs text-[#64748B] sm:flex-row sm:items-center sm:justify-between sm:px-8">
-        <div className="flex flex-col gap-2">
-          <BrandMark size="sm" />
-          <p className="max-w-md leading-relaxed">
-            Visual usability checks from real desktop and mobile captures. Does
-            not measure conversion rates, real user behaviour, or full
-            accessibility compliance.
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-6 whitespace-nowrap font-medium">
+    <footer className="bg-white">
+      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+        <BrandMark size="sm" />
+
+        <nav
+          aria-label="Footer navigation"
+          className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] font-medium text-[#5E5A52]"
+        >
           <Link
             href="/#audit-form"
-            className="text-[#525866] transition-colors hover:text-[#0F172A]"
+            className="transition-colors hover:text-[#0D1D2C]"
           >
             New audit
           </Link>
           <Link
+            href="/#checks"
+            className="transition-colors hover:text-[#0D1D2C]"
+          >
+            Checks
+          </Link>
+          <Link
             href="/history"
-            className="text-[#525866] transition-colors hover:text-[#0F172A]"
+            className="transition-colors hover:text-[#0D1D2C]"
           >
             History
           </Link>
-        </div>
+        </nav>
       </div>
     </footer>
   );

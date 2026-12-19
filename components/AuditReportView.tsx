@@ -1,24 +1,31 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  ExternalLink,
+  History,
+  RefreshCw,
+} from "lucide-react";
 import { useMutation } from "convex/react";
-import { ArrowRight, ExternalLink, History, RefreshCw } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import type {
-  CaptureMeta,
-  ComparisonOutcome,
-  ComparisonSummary,
-  FindingCategory,
-  FindingConfidence,
-  FindingSeverity,
-  FindingViewport,
+import {
+  CATEGORY_LABELS,
+  type CaptureMeta,
+  type ComparisonOutcome,
+  type ComparisonSummary,
+  type FindingCategory,
+  type FindingConfidence,
+  type FindingSeverity,
+  type FindingViewport,
 } from "@/lib/audit-types";
 import { AuditForm } from "./AuditForm";
-import { FindingCard } from "./FindingCard";
-import { ScreenshotTabs, type ActiveViewportTab } from "./ScreenshotTabs";
+import type { ActiveViewportTab } from "./ScreenshotTabs";
 
 export interface ReportFinding {
   _id: string;
@@ -53,9 +60,6 @@ interface AuditReportViewProps {
     desktopMeta: CaptureMeta | null;
     mobileMeta: CaptureMeta | null;
     analysisSummary: string | null;
-    modelUsed: string | null;
-    captureProvider: "firecrawl" | "anchor" | null;
-    anchorSessionCleanedUp: boolean;
     previousAuditId: string | null;
     comparisonSummary: Omit<ComparisonSummary, "confirmedFixed"> | null;
   };
@@ -70,14 +74,51 @@ interface AuditReportViewProps {
   accessToken: string;
 }
 
+const CALM_EASE = [0.16, 1, 0.3, 1] as const;
+
+const SEVERITY_META: Record<
+  FindingSeverity,
+  { dot: string; label: string; text: string }
+> = {
+  high: { dot: "bg-[#B42318]", label: "High", text: "text-[#8F2020]" },
+  medium: { dot: "bg-[#C99038]", label: "Medium", text: "text-[#7B5212]" },
+  low: { dot: "bg-[#7D776C]", label: "Low", text: "text-[#5E5A52]" },
+};
+
+const COMPARISON_LABELS: Record<ComparisonOutcome, string> = {
+  still_detected: "Still detected",
+  newly_detected: "New",
+  no_longer_detected: "Cleared",
+};
+
+function formatDisplayUrl(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    const path = parsed.pathname === "/" ? "" : parsed.pathname;
+    return `${parsed.hostname.replace(/^www\./, "")}${path}`;
+  } catch {
+    return rawUrl;
+  }
+}
+
 function formatAuditDate(timestamp: number): string {
-  return new Date(timestamp).toLocaleString(undefined, {
-    year: "numeric",
+  return new Date(timestamp).toLocaleDateString(undefined, {
     month: "short",
     day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
+    year: "numeric",
   });
+}
+
+function viewportText(viewport: FindingViewport): string {
+  if (viewport === "mobile") return "Mobile";
+  if (viewport === "desktop") return "Desktop";
+  return "Both views";
+}
+
+function firstSentence(text: string): string {
+  const trimmed = text.trim();
+  const match = trimmed.match(/^.*?[.!?](?:\s|$)/);
+  return match ? match[0].trim() : trimmed;
 }
 
 export function AuditReportView({
@@ -88,25 +129,39 @@ export function AuditReportView({
   noLongerDetectedFindings,
   accessToken,
 }: AuditReportViewProps) {
-  const [activeTab, setActiveTab] = useState<ActiveViewportTab>("desktop");
+  const [activeTab, setActiveTab] = useState<ActiveViewportTab>(
+    findings[0]?.viewport === "mobile" ? "mobile" : "desktop",
+  );
+  const [selectedId, setSelectedId] = useState<string | null>(
+    findings[0]?._id ?? null,
+  );
+  const [expandedDetailId, setExpandedDetailId] = useState<string | null>(null);
   const [highlighted, setHighlighted] = useState(false);
   const [showReauditForm, setShowReauditForm] = useState(false);
   const [updatingFindingId, setUpdatingFindingId] = useState<string | null>(
     null,
   );
-  const screenshotsRef = useRef<HTMLDivElement>(null);
 
   const confirmFixed = useMutation(api.audits.confirmFindingFixed);
   const revokeFixed = useMutation(api.audits.revokeFindingFixed);
 
-  function handleViewScreenshot(viewport: FindingViewport) {
-    setActiveTab(viewport === "mobile" ? "mobile" : "desktop");
+  function selectFinding(finding: ReportFinding) {
+    setSelectedId(finding._id);
+    setExpandedDetailId(null);
+    const targetTab: ActiveViewportTab =
+      finding.viewport === "mobile" ? "mobile" : "desktop";
+    if (targetTab !== activeTab) {
+      setActiveTab(targetTab);
+    }
     setHighlighted(true);
-    screenshotsRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "nearest",
-    });
-    window.setTimeout(() => setHighlighted(false), 1200);
+    window.setTimeout(() => setHighlighted(false), 750);
+  }
+
+  function handleNextFinding() {
+    if (findings.length === 0) return;
+    const currentIndex = findings.findIndex((f) => f._id === selectedId);
+    const nextFinding = findings[(currentIndex + 1) % findings.length]!;
+    selectFinding(nextFinding);
   }
 
   async function handleToggleConfirmFixed(
@@ -131,84 +186,70 @@ export function AuditReportView({
     }
   }
 
-  const confirmedCount = [...findings, ...noLongerDetectedFindings].filter(
+  const fixedInCurrent = findings.filter((f) => f.confirmedFixedAt !== null).length;
+  const totalFixed = [...findings, ...noLongerDetectedFindings].filter(
     (f) => f.confirmedFixedAt !== null,
   ).length;
 
+  const activeImageUrl =
+    activeTab === "desktop" ? audit.desktopUrl : audit.mobileUrl;
+
   return (
     <motion.div
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-      className="space-y-10"
+      transition={{ duration: 0.4, ease: CALM_EASE }}
+      className="space-y-8"
     >
-      <header className="space-y-5 border-b border-[#ECEEF2] pb-7">
+      {/* Clean compact report header */}
+      <header className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 space-y-2">
-            <div className="flex flex-wrap items-center gap-2.5 text-[12px] text-[#64748B]">
-              <span className="font-medium text-[#2563EB]">Audit report</span>
-              <span>·</span>
-              <time
-                dateTime={new Date(
-                  audit.completedAt ?? audit.startedAt,
-                ).toISOString()}
-              >
-                {formatAuditDate(audit.completedAt ?? audit.startedAt)}
-              </time>
-              {audit.modelUsed && (
-                <>
-                  <span>·</span>
-                  <span className="font-mono text-[11px]">
-                    {audit.modelUsed}
-                  </span>
-                </>
-              )}
-            </div>
-
-            <h1 className="flex flex-wrap items-center gap-2 break-all text-[24px] font-semibold tracking-[-0.03em] text-[#0F172A] sm:text-[28px]">
-              {audit.url}
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="font-serif text-[28px] font-medium leading-[1.1] tracking-[-0.025em] text-[#0D1D2C] sm:text-[34px]">
+                {formatDisplayUrl(audit.url)}
+              </h1>
               <a
                 href={audit.url}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`Open ${audit.url} in a new tab`}
-                className="text-[#94A3B8] transition-colors hover:text-[#0F172A]"
+                className="text-[#7D776C] transition-colors hover:text-[#0D1D2C]"
               >
                 <ExternalLink className="h-4 w-4" />
               </a>
-            </h1>
-
-            <p className="max-w-2xl text-[14.5px] leading-relaxed text-[#475569]">
-              <span className="font-medium text-[#0F172A]">Goal: </span>
+            </div>
+            <p className="max-w-2xl text-[14.5px] leading-relaxed text-[#5E5A52]">
               {audit.goal}
+            </p>
+            <p className="text-[12px] text-[#7D776C]">
+              {formatAuditDate(audit.completedAt ?? audit.startedAt)} ·{" "}
+              {findings.length} {findings.length === 1 ? "issue" : "issues"}
+              {fixedInCurrent > 0 && ` · ${fixedInCurrent} fixed`}
             </p>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
             <Link
               href={`/history?siteId=${encodeURIComponent(site._id)}&token=${encodeURIComponent(accessToken)}`}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-3.5 text-[13px] font-medium text-[#0F172A] transition-colors hover:bg-[#F4F5F7]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E8DFD1] bg-white px-4 text-[13px] font-medium text-[#0D1D2C] transition-colors hover:bg-[#F3EADA]"
             >
-              <History className="h-3.5 w-3.5 text-[#525866]" />
+              <History className="h-3.5 w-3.5 text-[#5E5A52]" />
               History
             </Link>
             <button
               type="button"
               onClick={() => setShowReauditForm((prev) => !prev)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0F172A] px-3.5 text-[13px] font-medium text-white transition-all hover:bg-[#1E293B] active:scale-[0.98]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#0D1D2C] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#172B3F]"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              {showReauditForm ? "Close" : "Run another audit"}
+              {showReauditForm ? "Close" : "Run again"}
             </button>
           </div>
         </div>
 
         {showReauditForm && (
-          <div className="rounded-xl border border-[#ECEEF2] bg-[#FAFAFB] p-5">
-            <p className="mb-3.5 text-[12.5px] text-[#64748B]">
-              Run a fresh capture after making improvements. New findings will
-              be compared deterministically against this audit.
-            </p>
+          <div className="rounded-2xl border border-[#E8DFD1] bg-white p-5">
             <AuditForm
               initialUrl={audit.url}
               initialGoal={audit.goal}
@@ -222,187 +263,387 @@ export function AuditReportView({
         )}
       </header>
 
+      {/* Comparison strip on re-audits only */}
       {audit.comparisonSummary && previousAudit && (
         <section
-          aria-labelledby="comparison-summary-heading"
-          className="rounded-xl border border-[#ECEEF2] bg-white p-5 sm:p-6"
+          aria-label="Comparison with previous audit"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E8DFD1] bg-white px-5 py-4"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
+          <div className="flex flex-wrap items-center gap-6">
             <div>
-              <h2
-                id="comparison-summary-heading"
-                className="text-[14.5px] font-semibold text-[#0F172A]"
-              >
-                Compared with previous audit
-              </h2>
-              <p className="mt-0.5 text-[12.5px] text-[#64748B]">
-                Baseline from{" "}
-                {formatAuditDate(
-                  previousAudit.completedAt ?? previousAudit.startedAt,
-                )}
-                . Unmatched prior issues are marked as not detected in this
-                audit rather than assumed fixed.
-              </p>
-            </div>
-            <Link
-              href={`/audits/${encodeURIComponent(previousAudit._id)}?token=${encodeURIComponent(accessToken)}`}
-              className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#2563EB] hover:opacity-80"
-            >
-              Open baseline
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-lg border border-[#F1F5F9] bg-[#FAFAFB] p-3.5">
-              <p className="text-[11.5px] text-[#64748B]">Still detected</p>
-              <p className="mt-1 font-mono text-2xl font-semibold tracking-tight text-[#0F172A]">
+              <p className="text-[11px] text-[#7D776C]">Still detected</p>
+              <p className="font-mono text-lg font-semibold text-[#0D1D2C] tabular-nums">
                 {audit.comparisonSummary.stillDetected}
               </p>
             </div>
-            <div className="rounded-lg border border-[#F1F5F9] bg-[#FAFAFB] p-3.5">
-              <p className="text-[11.5px] text-[#64748B]">No longer detected</p>
-              <p className="mt-1 font-mono text-2xl font-semibold tracking-tight text-[#2563EB]">
+            <div>
+              <p className="text-[11px] text-[#7B5212]">Cleared</p>
+              <p className="font-mono text-lg font-semibold text-[#7B5212] tabular-nums">
                 {audit.comparisonSummary.noLongerDetected}
               </p>
             </div>
-            <div className="rounded-lg border border-[#F1F5F9] bg-[#FAFAFB] p-3.5">
-              <p className="text-[11.5px] text-[#64748B]">Newly detected</p>
-              <p className="mt-1 font-mono text-2xl font-semibold tracking-tight text-[#0F172A]">
+            <div>
+              <p className="text-[11px] text-[#1A4266]">New</p>
+              <p className="font-mono text-lg font-semibold text-[#1A4266] tabular-nums">
                 {audit.comparisonSummary.newlyDetected}
               </p>
             </div>
-            <div className="rounded-lg border border-[#F1F5F9] bg-[#FAFAFB] p-3.5">
-              <p className="text-[11.5px] text-[#64748B]">Confirmed fixed</p>
-              <p className="mt-1 font-mono text-2xl font-semibold tracking-tight text-[#166534]">
-                {confirmedCount}
+            <div>
+              <p className="text-[11px] text-[#1E4A29]">Fixed</p>
+              <p className="font-mono text-lg font-semibold text-[#1E4A29] tabular-nums">
+                {totalFixed}
               </p>
             </div>
           </div>
+
+          <Link
+            href={`/audits/${encodeURIComponent(previousAudit._id)}?token=${encodeURIComponent(accessToken)}`}
+            className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#9A6B21] hover:text-[#0D1D2C]"
+          >
+            Previous run
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
         </section>
       )}
 
-      <section ref={screenshotsRef} aria-label="Captured screenshots">
-        <ScreenshotTabs
-          url={audit.url}
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
-          desktopUrl={audit.desktopUrl}
-          mobileUrl={audit.mobileUrl}
-          desktopMeta={audit.desktopMeta}
-          mobileMeta={audit.mobileMeta}
-          highlighted={highlighted}
-          label={
-            audit.captureProvider === "firecrawl"
-              ? "Firecrawl PNG"
-              : audit.captureProvider === "anchor" &&
-                  audit.anchorSessionCleanedUp
-                ? "Session closed"
-                : undefined
-          }
-        />
-      </section>
+      {/* Side-by-side interactive workspace */}
+      <div className="grid gap-6 lg:grid-cols-12 lg:items-start lg:gap-8">
+        {/* Left: sticky live screenshot viewer */}
+        <section
+          aria-label="Captured website screenshot"
+          className="lg:sticky lg:top-24 lg:col-span-7"
+        >
+          <div className="bg-sunset-stage rounded-[24px] p-4 sm:p-6">
+            {/* Minimal underline Desktop / Mobile switcher */}
+            <div className="mb-4 flex items-center justify-between gap-3 px-1">
+              <div
+                role="tablist"
+                aria-label="Viewport capture"
+                className="inline-flex items-center gap-5"
+              >
+                {(["desktop", "mobile"] as const).map((tab) => {
+                  const isActive = activeTab === tab;
+                  return (
+                    <button
+                      key={tab}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setActiveTab(tab)}
+                      className={`relative pb-1 text-[13px] font-medium capitalize transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C99038] ${
+                        isActive
+                          ? "text-[#0D1D2C]"
+                          : "text-[#5E4A36]/75 hover:text-[#0D1D2C]"
+                      }`}
+                    >
+                      {tab}
+                      {isActive && (
+                        <motion.span
+                          layoutId="report-viewport-line"
+                          transition={{ duration: 0.35, ease: CALM_EASE }}
+                          className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#0D1D2C]"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
 
-      <section aria-labelledby="findings-heading" className="space-y-4">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <span className="font-mono text-[11px] text-[#5E4A36]/80">
+                {activeTab === "desktop" ? "1440×900" : "390×844"}
+              </span>
+            </div>
+
+            <div
+              className={`overflow-hidden rounded-[16px] bg-white shadow-[0_20px_50px_-28px_rgba(13,29,44,0.3)] transition-all duration-300 ${
+                highlighted ? "ring-2 ring-[#C99038]" : ""
+              }`}
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={activeTab}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.3, ease: CALM_EASE }}
+                  className={
+                    activeTab === "mobile"
+                      ? "mx-auto max-w-[300px] bg-white py-3"
+                      : "bg-white"
+                  }
+                >
+                  {activeImageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={activeImageUrl}
+                      alt={`${activeTab} capture of ${formatDisplayUrl(audit.url)}`}
+                      className={
+                        activeTab === "mobile"
+                          ? "block h-auto w-full rounded-xl border border-[#EFE8DC] object-cover object-top"
+                          : "block h-auto w-full object-cover object-top"
+                      }
+                    />
+                  ) : (
+                    <div className="flex aspect-[16/10] items-center justify-center bg-[#F7F2E8] text-[13px] text-[#5E5A52]">
+                      Capture unavailable
+                    </div>
+                  )}
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </div>
+        </section>
+
+        {/* Right: interactive scannable findings list */}
+        <section
+          aria-labelledby="findings-heading"
+          className="space-y-4 lg:col-span-5"
+        >
+          <div className="flex items-baseline justify-between gap-2 px-0.5">
             <h2
               id="findings-heading"
-              className="text-[19px] font-semibold tracking-[-0.02em] text-[#0F172A]"
+              className="font-serif text-[22px] font-medium tracking-[-0.02em] text-[#0D1D2C]"
             >
-              Findings ({findings.length})
+              What to improve
             </h2>
-            <span className="text-[12px] text-[#64748B]">
-              Up to 5 screenshot-backed findings per audit
-            </span>
+            {findings.length > 0 && (
+              <span className="font-mono text-[11.5px] text-[#7D776C] tabular-nums">
+                {fixedInCurrent}/{findings.length} done
+              </span>
+            )}
           </div>
-          {audit.analysisSummary && (
-            <p className="max-w-3xl text-[14px] leading-relaxed text-[#64748B]">
-              {audit.analysisSummary}
-            </p>
+
+          {findings.length === 0 ? (
+            <div className="rounded-2xl border border-[#E8DFD1] bg-white p-6 text-[14px] leading-relaxed text-[#5E5A52]">
+              No major blockers stood out against your goal on desktop or
+              mobile.
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {findings.map((finding, index) => {
+                const isSelected = selectedId === finding._id;
+                const isFixed = Boolean(finding.confirmedFixedAt);
+                const isDetailsOpen = expandedDetailId === finding._id;
+                const sev = SEVERITY_META[finding.severity];
+                const comparisonLabel = finding.comparisonOutcome
+                  ? COMPARISON_LABELS[finding.comparisonOutcome]
+                  : null;
+
+                return (
+                  <article
+                    key={finding._id}
+                    className={`overflow-hidden rounded-2xl border bg-white transition-all duration-300 ${
+                      isSelected
+                        ? "border-[#C99038] shadow-[0_14px_34px_-22px_rgba(13,29,44,0.22)]"
+                        : "border-[#E8DFD1] hover:border-[#D8CCB8]"
+                    }`}
+                  >
+                    {/* Compact clickable header row */}
+                    <button
+                      type="button"
+                      onClick={() => selectFinding(finding)}
+                      aria-expanded={isSelected}
+                      className="flex w-full items-start justify-between gap-3 px-4 py-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#C99038]"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px]">
+                          <span className="font-mono text-[#7D776C] tabular-nums">
+                            {String(index + 1).padStart(2, "0")}
+                          </span>
+                          <span
+                            className={`inline-flex items-center gap-1.5 font-medium ${
+                              isFixed ? "text-[#1E4A29]" : sev.text
+                            }`}
+                          >
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                isFixed ? "bg-[#2F6E3E]" : sev.dot
+                              }`}
+                            />
+                            {isFixed ? "Fixed" : sev.label}
+                          </span>
+                          <span className="text-[#7D776C]">
+                            {viewportText(finding.viewport)}
+                          </span>
+                          {comparisonLabel && (
+                            <span className="text-[#9A6B21]">
+                              {comparisonLabel}
+                            </span>
+                          )}
+                        </div>
+                        <h3
+                          className={`text-[14.5px] font-medium leading-snug tracking-[-0.01em] ${
+                            isFixed
+                              ? "text-[#5E5A52] line-through decoration-[#B7D8C0]"
+                              : "text-[#0D1D2C]"
+                          }`}
+                        >
+                          {finding.title}
+                        </h3>
+                      </div>
+
+                      <ChevronDown
+                        className={`mt-1 h-4 w-4 shrink-0 text-[#7D776C] transition-transform duration-300 ${
+                          isSelected ? "rotate-180 text-[#0D1D2C]" : ""
+                        }`}
+                      />
+                    </button>
+
+                    {/* Smooth expandable focused content */}
+                    <AnimatePresence initial={false}>
+                      {isSelected && (
+                        <motion.div
+                          key="body"
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.32, ease: CALM_EASE }}
+                          className="overflow-hidden"
+                        >
+                          <div className="space-y-3.5 border-t border-[#EFE8DC] px-4 pb-4 pt-3.5">
+                            {/* Short scannable takeaway */}
+                            <p className="text-[13.5px] leading-relaxed text-[#4A453D]">
+                              {firstSentence(finding.description)}
+                            </p>
+
+                            {/* Highlighted actionable fix */}
+                            <div className="rounded-xl bg-[#EEF7F0] px-3.5 py-3">
+                              <p className="text-[11px] font-semibold text-[#1E4A29]">
+                                Fix
+                              </p>
+                              <p className="mt-1 text-[13px] leading-relaxed text-[#22442B]">
+                                {finding.recommendation}
+                              </p>
+                            </div>
+
+                            {/* Optional expandable full detail */}
+                            <div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedDetailId(
+                                    isDetailsOpen ? null : finding._id,
+                                  )
+                                }
+                                className="text-[12px] font-medium text-[#7D776C] transition-colors hover:text-[#0D1D2C]"
+                              >
+                                {isDetailsOpen ? "Hide details" : "More details"}
+                              </button>
+
+                              <AnimatePresence initial={false}>
+                                {isDetailsOpen && (
+                                  <motion.div
+                                    initial={{ height: 0, opacity: 0 }}
+                                    animate={{ height: "auto", opacity: 1 }}
+                                    exit={{ height: 0, opacity: 0 }}
+                                    transition={{
+                                      duration: 0.25,
+                                      ease: CALM_EASE,
+                                    }}
+                                    className="overflow-hidden"
+                                  >
+                                    <dl className="mt-2.5 space-y-2.5 rounded-xl bg-[#FBF6EC] p-3 text-[12.5px] leading-relaxed text-[#5E5A52]">
+                                      <div>
+                                        <dt className="font-medium text-[#0D1D2C]">
+                                          Category
+                                        </dt>
+                                        <dd>
+                                          {CATEGORY_LABELS[finding.category]}
+                                        </dd>
+                                      </div>
+                                      <div>
+                                        <dt className="font-medium text-[#0D1D2C]">
+                                          Why it matters
+                                        </dt>
+                                        <dd>{finding.goalImpact}</dd>
+                                      </div>
+                                      <div>
+                                        <dt className="font-medium text-[#0D1D2C]">
+                                          Where we saw it
+                                        </dt>
+                                        <dd>{finding.evidenceDescription}</dd>
+                                      </div>
+                                    </dl>
+                                  </motion.div>
+                                )}
+                              </AnimatePresence>
+                            </div>
+
+                            {/* Crisp bottom actions */}
+                            <div className="flex items-center justify-between gap-2 border-t border-[#EFE8DC] pt-3">
+                              <button
+                                type="button"
+                                disabled={updatingFindingId === finding._id}
+                                onClick={() =>
+                                  handleToggleConfirmFixed(
+                                    finding._id,
+                                    isFixed,
+                                  )
+                                }
+                                className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-medium transition-colors disabled:opacity-50 ${
+                                  isFixed
+                                    ? "bg-[#EEF7F0] text-[#1E4A29] hover:bg-[#E1EFE4]"
+                                    : "bg-[#0D1D2C] text-white hover:bg-[#172B3F]"
+                                }`}
+                              >
+                                <Check className="h-3.5 w-3.5" />
+                                {isFixed ? "Marked fixed" : "Mark fixed"}
+                              </button>
+
+                              {findings.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={handleNextFinding}
+                                  className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium text-[#5E5A52] transition-colors hover:bg-[#F3EADA] hover:text-[#0D1D2C]"
+                                >
+                                  Next issue
+                                  <ArrowRight className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </article>
+                );
+              })}
+            </div>
           )}
-        </div>
 
-        {findings.length === 0 ? (
-          <div className="rounded-xl border border-[#ECEEF2] bg-[#FAFAFB] p-6 text-[14px] text-[#64748B]">
-            No major visual usability barriers were flagged against this goal in
-            the captured desktop and mobile viewports. This does not guarantee
-            zero issues across other pages, states, or user contexts.
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {findings.map((finding, index) => (
-              <FindingCard
-                key={finding._id}
-                finding={{
-                  id: finding._id,
-                  category: finding.category,
-                  severity: finding.severity,
-                  title: finding.title,
-                  description: finding.description,
-                  goalImpact: finding.goalImpact,
-                  recommendation: finding.recommendation,
-                  viewport: finding.viewport,
-                  evidenceDescription: finding.evidenceDescription,
-                  confidence: finding.confidence,
-                  comparisonOutcome: finding.comparisonOutcome ?? null,
-                  confirmedFixedAt: finding.confirmedFixedAt,
-                }}
-                index={index}
-                onViewScreenshot={handleViewScreenshot}
-                onToggleConfirmFixed={handleToggleConfirmFixed}
-                isUpdatingFixed={updatingFindingId === finding._id}
-              />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {noLongerDetectedFindings.length > 0 && (
-        <section
-          aria-labelledby="no-longer-detected-heading"
-          className="space-y-3 border-t border-[#ECEEF2] pt-8"
-        >
-          <div>
-            <h2
-              id="no-longer-detected-heading"
-              className="text-[16px] font-semibold tracking-[-0.015em] text-[#0F172A]"
-            >
-              No longer detected in this audit (
-              {noLongerDetectedFindings.length})
-            </h2>
-            <p className="mt-1 text-[12.5px] text-[#64748B]">
-              These issues appeared in the baseline audit but were not matched
-              in this capture. Confirm manually once you have verified the fix.
-            </p>
-          </div>
-          <div className="space-y-3">
-            {noLongerDetectedFindings.map((finding, index) => (
-              <FindingCard
-                key={finding._id}
-                finding={{
-                  id: finding._id,
-                  category: finding.category,
-                  severity: finding.severity,
-                  title: finding.title,
-                  description: finding.description,
-                  goalImpact: finding.goalImpact,
-                  recommendation: finding.recommendation,
-                  viewport: finding.viewport,
-                  evidenceDescription: finding.evidenceDescription,
-                  confidence: finding.confidence,
-                  comparisonOutcome: "no_longer_detected",
-                  confirmedFixedAt: finding.confirmedFixedAt,
-                }}
-                index={index}
-                onToggleConfirmFixed={handleToggleConfirmFixed}
-                isUpdatingFixed={updatingFindingId === finding._id}
-                muted
-              />
-            ))}
-          </div>
+          {/* Cleared findings from previous run */}
+          {noLongerDetectedFindings.length > 0 && (
+            <div className="space-y-2.5 border-t border-[#E8DFD1] pt-6">
+              <h3 className="text-[13px] font-semibold text-[#5E5A52]">
+                No longer detected ({noLongerDetectedFindings.length})
+              </h3>
+              {noLongerDetectedFindings.map((finding) => {
+                const isFixed = Boolean(finding.confirmedFixedAt);
+                return (
+                  <div
+                    key={finding._id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-[#E8DFD1] bg-[#F7F1E6] px-4 py-3 text-[13px]"
+                  >
+                    <span className="min-w-0 truncate text-[#4A453D]">
+                      {finding.title}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={updatingFindingId === finding._id}
+                      onClick={() =>
+                        handleToggleConfirmFixed(finding._id, isFixed)
+                      }
+                      className="shrink-0 text-[12px] font-medium text-[#1E4A29] hover:underline disabled:opacity-50"
+                    >
+                      {isFixed ? "Undo" : "Confirm fixed"}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </section>
-      )}
+      </div>
     </motion.div>
   );
 }

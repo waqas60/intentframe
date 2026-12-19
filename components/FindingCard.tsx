@@ -41,19 +41,19 @@ const SEVERITY_STYLES: Record<
   { dot: string; label: string; text: string }
 > = {
   high: {
-    dot: "bg-[#DC2626]",
+    dot: "bg-[#B42318]",
     label: "High",
-    text: "text-[#991B1B]",
+    text: "text-[#8F2020]",
   },
   medium: {
-    dot: "bg-[#D97706]",
+    dot: "bg-[#C99038]",
     label: "Medium",
-    text: "text-[#92400E]",
+    text: "text-[#7B5212]",
   },
   low: {
-    dot: "bg-[#64748B]",
+    dot: "bg-[#7D776C]",
     label: "Low",
-    text: "text-[#475569]",
+    text: "text-[#5E5A52]",
   },
 };
 
@@ -63,22 +63,22 @@ const COMPARISON_META: Record<
 > = {
   still_detected: {
     label: "Still detected",
-    className: "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]",
+    className: "border-[#EAD3A1] bg-[#FBF1DC] text-[#7B5212]",
   },
   newly_detected: {
     label: "Newly detected",
-    className: "border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]",
+    className: "border-[#C4DAEE] bg-[#EEF5FC] text-[#1A4266]",
   },
   no_longer_detected: {
-    label: "No longer detected in this audit",
-    className: "border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]",
+    label: "No longer detected",
+    className: "border-[#E3D8C5] bg-[#F3EADA] text-[#5E5A52]",
   },
 };
 
 function ViewportLabel({ viewport }: { viewport: FindingViewport }) {
   if (viewport === "mobile") {
     return (
-      <span className="inline-flex items-center gap-1 text-[12px] text-[#64748B]">
+      <span className="inline-flex items-center gap-1 text-[12px] text-[#5E5A52]">
         <Smartphone className="h-3 w-3" />
         Mobile
       </span>
@@ -86,14 +86,14 @@ function ViewportLabel({ viewport }: { viewport: FindingViewport }) {
   }
   if (viewport === "desktop") {
     return (
-      <span className="inline-flex items-center gap-1 text-[12px] text-[#64748B]">
+      <span className="inline-flex items-center gap-1 text-[12px] text-[#5E5A52]">
         <Monitor className="h-3 w-3" />
         Desktop
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 text-[12px] text-[#64748B]">
+    <span className="inline-flex items-center gap-1 text-[12px] text-[#5E5A52]">
       <Monitor className="h-3 w-3" />
       Desktop &amp; mobile
     </span>
@@ -121,19 +121,19 @@ export function FindingCard({
       onClick={
         onSelect ? () => onSelect(finding.id, finding.viewport) : undefined
       }
-      className={`rounded-xl border p-5 transition-all duration-150 ${
+      className={`rounded-2xl border p-5 transition-colors duration-150 ${
         onSelect ? "cursor-pointer" : ""
       } ${
         selected
-          ? "border-[#2563EB]/55 bg-[#EFF6FF]/40 ring-1 ring-[#2563EB]/20"
+          ? "border-[#C99038] bg-[#FCF7EA]"
           : muted
-            ? "border-[#ECEEF2] bg-[#FAFAFB]"
-            : "border-[#ECEEF2] bg-white hover:border-[#CBD5E1]"
+            ? "border-[#E8DFD1] bg-[#F7F1E6]"
+            : "border-[#E8DFD1] bg-white hover:border-[#D8CCB8]"
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
-          <span className="font-mono text-[#94A3B8]">
+          <span className="font-mono text-[#7D776C] tabular-nums">
             {String(index + 1).padStart(2, "0")}
           </span>
           <span
@@ -142,7 +142,7 @@ export function FindingCard({
             <span className={`h-1.5 w-1.5 rounded-full ${severity.dot}`} />
             {severity.label}
           </span>
-          <span className="text-[#64748B]">
+          <span className="text-[#5E5A52]">
             {CATEGORY_LABELS[finding.category]}
           </span>
           <ViewportLabel viewport={finding.viewport} />
@@ -151,13 +151,13 @@ export function FindingCard({
         <div className="flex flex-wrap items-center gap-2">
           {comparison && (
             <span
-              className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${comparison.className}`}
+              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${comparison.className}`}
             >
               {comparison.label}
             </span>
           )}
           {isConfirmedFixed && (
-            <span className="inline-flex items-center gap-1 rounded-md border border-[#BBF7D0] bg-[#F0FDF4] px-2 py-0.5 text-[11px] font-medium text-[#166534]">
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#B7D8C0] bg-[#EEF7F0] px-2.5 py-0.5 text-[11px] font-medium text-[#1E4A29]">
               <Check className="h-3 w-3" />
               Confirmed fixed
             </span>
@@ -165,34 +165,34 @@ export function FindingCard({
         </div>
       </div>
 
-      <h3 className="text-[15.5px] font-semibold leading-snug tracking-[-0.015em] text-[#0F172A]">
+      <h3 className="text-[15.5px] font-semibold leading-snug tracking-[-0.015em] text-[#0D1D2C]">
         {finding.title}
       </h3>
 
-      <p className="mt-2 text-[13.5px] leading-relaxed text-[#475569]">
+      <p className="mt-1.5 max-w-[70ch] text-[13.5px] leading-relaxed text-[#5E5A52]">
         {finding.description}
       </p>
 
-      <dl className="mt-4 grid gap-4 border-t border-[#F1F5F9] pt-4 text-[12.5px] sm:grid-cols-2">
+      <dl className="mt-4 grid gap-4 border-t border-[#EFE8DC] pt-4 text-[12.5px] sm:grid-cols-2">
         <div>
-          <dt className="font-medium text-[#0F172A]">Goal impact</dt>
-          <dd className="mt-1 leading-relaxed text-[#64748B]">
+          <dt className="font-medium text-[#0D1D2C]">Goal impact</dt>
+          <dd className="mt-1 leading-relaxed text-[#5E5A52]">
             {finding.goalImpact}
           </dd>
         </div>
         <div>
-          <dt className="font-medium text-[#0F172A]">Suggested improvement</dt>
-          <dd className="mt-1 leading-relaxed text-[#64748B]">
+          <dt className="font-medium text-[#0D1D2C]">Suggested fix</dt>
+          <dd className="mt-1 leading-relaxed text-[#5E5A52]">
             {finding.recommendation}
           </dd>
         </div>
       </dl>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#F1F5F9] pt-3.5 text-[12px]">
-        <p className="min-w-0 flex-1 text-[#64748B]">
-          <span className="font-medium text-[#374151]">Evidence: </span>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#EFE8DC] pt-3.5 text-[12px]">
+        <p className="min-w-0 flex-1 text-[#5E5A52]">
+          <span className="font-medium text-[#0D1D2C]">Evidence: </span>
           {finding.evidenceDescription}{" "}
-          <span className="font-mono text-[11px] text-[#94A3B8]">
+          <span className="font-mono text-[11px] text-[#7D776C]">
             ({finding.confidence})
           </span>
         </p>
@@ -205,10 +205,10 @@ export function FindingCard({
             <button
               type="button"
               onClick={() => onViewScreenshot(finding.viewport)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-[12px] font-medium text-[#0F172A] transition-colors hover:bg-[#F4F5F7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#E8DFD1] bg-white px-3 py-1.5 text-[12px] font-medium text-[#0D1D2C] transition-colors hover:bg-[#F3EADA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C99038]"
             >
-              <Eye className="h-3.5 w-3.5 text-[#525866]" />
-              View screenshot
+              <Eye className="h-3.5 w-3.5 text-[#5E5A52]" />
+              View capture
             </button>
           )}
           {onToggleConfirmFixed && (
@@ -218,7 +218,7 @@ export function FindingCard({
               onClick={() =>
                 onToggleConfirmFixed(finding.id, isConfirmedFixed)
               }
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-[12px] font-medium text-[#525866] transition-colors hover:bg-[#F4F5F7] hover:text-[#0F172A] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#E8DFD1] bg-white px-3 py-1.5 text-[12px] font-medium text-[#5E5A52] transition-colors hover:bg-[#F3EADA] hover:text-[#0D1D2C] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C99038]"
             >
               {isConfirmedFixed ? (
                 <>

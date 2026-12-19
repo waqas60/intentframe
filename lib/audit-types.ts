@@ -21,37 +21,37 @@ export const ACTIVE_AUDIT_STEPS: ReadonlyArray<{
   {
     status: "preparing",
     label: "Preparing website",
-    description: "Validating the public URL, DNS records, and audit record.",
+    description: "Validating the public URL and starting the check.",
   },
   {
     status: "opening_browser",
-    label: "Starting screenshot capture",
-    description: "Preparing a fresh remote browser capture request.",
+    label: "Starting capture",
+    description: "Opening a fresh browser session.",
   },
   {
     status: "capturing_desktop",
-    label: "Capturing desktop screenshot",
-    description: "Rendering the page at 1440 × 900 PNG and storing it in Convex.",
+    label: "Capturing desktop view",
+    description: "Saving the page at 1440 × 900.",
   },
   {
     status: "capturing_mobile",
-    label: "Capturing mobile screenshot",
-    description: "Rendering the page at 390 × 844 PNG and storing it in Convex.",
+    label: "Capturing mobile view",
+    description: "Saving the page at 390 × 844.",
   },
   {
     status: "analyzing",
-    label: "Analysing screenshots",
-    description: "Inspecting both captures with Mastra and the vision model.",
+    label: "Reviewing screenshots",
+    description: "Inspecting both captures against your visitor goal.",
   },
   {
     status: "generating_findings",
-    label: "Generating findings",
-    description: "Validating structured usability findings and comparing against prior audits.",
+    label: "Preparing findings",
+    description: "Organizing recommendations and comparing with prior runs.",
   },
   {
     status: "completed",
     label: "Audit completed",
-    description: "Screenshots and findings are saved and ready to inspect.",
+    description: "Screenshots and findings are ready to review.",
   },
 ];
 

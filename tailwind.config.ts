@@ -17,7 +17,23 @@ export default {
       },
     },
     extend: {
+      fontFamily: {
+        sans: ["var(--font-inter)", "system-ui", "sans-serif"],
+        serif: ["var(--font-newsreader)", "Georgia", "serif"],
+        mono: ["var(--font-geist-mono)", "ui-monospace", "monospace"],
+      },
       colors: {
+        cream: "#FBF6EC",
+        sand: "#F3EADA",
+        navy: {
+          DEFAULT: "#0D1D2C",
+          hover: "#172B3F",
+        },
+        gold: {
+          DEFAULT: "#C99038",
+          bright: "#DDA650",
+          soft: "#F7E8C8",
+        },
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         card: {

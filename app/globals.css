@@ -4,29 +4,31 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222 47% 11%;
+    --background: 40 60% 96%;
+    --foreground: 209 55% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 209 55% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-    --primary: 222 47% 11%;
+    --popover-foreground: 209 55% 11%;
+    --primary: 209 55% 11%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 220 14% 96%;
-    --secondary-foreground: 222 47% 11%;
-    --muted: 220 14% 96%;
-    --muted-foreground: 220 9% 43%;
-    --accent: 221 83% 53%;
+    --secondary: 38 44% 91%;
+    --secondary-foreground: 209 55% 11%;
+    --muted: 38 38% 92%;
+    --muted-foreground: 36 8% 36%;
+    --accent: 36 58% 50%;
     --accent-foreground: 0 0% 100%;
     --destructive: 0 72% 45%;
     --destructive-foreground: 0 0% 100%;
-    --border: 220 13% 91%;
-    --input: 220 13% 88%;
-    --ring: 221 83% 53%;
-    --radius: 0.5rem;
-    --surface-subtle: 220 20% 97%;
-    --cobalt-soft: 214 100% 97%;
-    --cobalt-border: 214 95% 86%;
+    --border: 36 30% 86%;
+    --input: 36 28% 82%;
+    --ring: 36 58% 50%;
+    --radius: 0.75rem;
+    --cream: #fbf6ec;
+    --sand: #f3eada;
+    --gold: #c99038;
+    --gold-bright: #dda650;
+    --navy: #0d1d2c;
   }
 }
 
@@ -36,11 +38,60 @@
   }
   html {
     scroll-behavior: smooth;
-    background-color: #ffffff;
+    background-color: #fbf6ec;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-[#FBF6EC] text-[#0D1D2C];
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+@layer utilities {
+  .bg-hero-gold {
+    background: linear-gradient(
+      135deg,
+      #ecd19a 0%,
+      #ddb067 45%,
+      #c99545 100%
+    );
+  }
+  .bg-sunset-stage {
+    background:
+      radial-gradient(
+        circle at 18% 72%,
+        rgba(244, 178, 92, 0.75) 0%,
+        rgba(244, 178, 92, 0) 58%
+      ),
+      radial-gradient(
+        circle at 82% 28%,
+        rgba(213, 189, 210, 0.72) 0%,
+        rgba(213, 189, 210, 0) 56%
+      ),
+      radial-gradient(
+        circle at 52% 88%,
+        rgba(210, 172, 134, 0.65) 0%,
+        rgba(210, 172, 134, 0) 60%
+      ),
+      linear-gradient(155deg, #efe4e6 0%, #f5dfc5 48%, #d9cdc7 100%);
+  }
+  .bg-gold-band {
+    background: linear-gradient(
+      180deg,
+      #fbf6ec 0%,
+      #f2d59b 24%,
+      #e6bc74 52%,
+      #f2d9a8 78%,
+      #fbf6ec 100%
+    );
+  }
+  .bg-navy-cta {
+    background:
+      radial-gradient(
+        ellipse 72% 62% at 50% 108%,
+        rgba(209, 154, 69, 0.34) 0%,
+        rgba(209, 154, 69, 0) 70%
+      ),
+      linear-gradient(180deg, #0b1926 0%, #102437 100%);
   }
 }
 

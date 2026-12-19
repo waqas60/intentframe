@@ -153,9 +153,6 @@ export const getAuditReport = query({
         desktopMeta: audit.desktopMeta ?? null,
         mobileMeta: audit.mobileMeta ?? null,
         analysisSummary: audit.analysisSummary ?? null,
-        modelUsed: audit.modelUsed ?? null,
-        captureProvider: audit.captureProvider ?? null,
-        anchorSessionCleanedUp: audit.anchorSessionCleanedUp ?? false,
         findingCount: audit.findingCount ?? decoratedFindings.length,
         comparisonSummary: audit.comparisonSummary ?? null,
       },
@@ -207,7 +204,6 @@ export const getSiteHistory = query({
           previousAuditId: audit.previousAuditId ?? null,
           findingCount: audit.findingCount ?? 0,
           comparisonSummary: audit.comparisonSummary ?? null,
-          modelUsed: audit.modelUsed ?? null,
           desktopUrl,
         };
       }),

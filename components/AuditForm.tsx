@@ -22,7 +22,7 @@ export function AuditForm({
   siteId,
   siteToken,
   previousAuditId,
-  ctaLabel = "Audit my website",
+  ctaLabel = "Run audit",
   compact = false,
 }: AuditFormProps) {
   const router = useRouter();
@@ -46,7 +46,7 @@ export function AuditForm({
     }
     if (trimmedGoal.length < 8) {
       setError(
-        "Describe what a first-time visitor should accomplish (at least 8 characters).",
+        "Describe what a first time visitor should accomplish (at least 8 characters).",
       );
       return;
     }
@@ -101,26 +101,15 @@ export function AuditForm({
     }
   }
 
-  return (
-    <form
-      id={compact ? undefined : "audit-form"}
-      onSubmit={handleSubmit}
-      className={
-        compact
-          ? "space-y-3"
-          : "rounded-xl border border-[#E5E7EB] bg-white p-4 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-5"
-      }
-      noValidate
-    >
+  const formInner = (
+    <>
       <div className={compact ? "grid gap-3" : "grid gap-3.5 sm:grid-cols-12"}>
         <div
-          className={
-            compact ? "space-y-1.5" : "space-y-1.5 sm:col-span-5"
-          }
+          className={compact ? "space-y-1.5" : "space-y-1.5 sm:col-span-5"}
         >
           <label
             htmlFor={compact ? "reaudit-url" : "audit-url"}
-            className="block text-[12px] font-medium text-[#374151]"
+            className="block text-[12px] font-medium text-[#4A453D]"
           >
             Website URL
           </label>
@@ -130,37 +119,35 @@ export function AuditForm({
             type="url"
             inputMode="url"
             autoComplete="url"
-            placeholder="https://yourwebsite.com"
+            placeholder="https://yoursite.com"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             disabled={isSubmitting}
             required
-            className="flex h-11 w-full rounded-lg border border-[#E5E7EB] bg-[#FAFAFB] px-3.5 font-mono text-[13px] text-[#0F172A] transition-colors placeholder:font-sans placeholder:text-[13.5px] placeholder:text-[#94A3B8] hover:border-[#CBD5E1] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex h-11 w-full rounded-xl border border-[#E8DFD1] bg-[#FDFBF7] px-3.5 font-mono text-[13px] text-[#0D1D2C] caret-[#C99038] transition-colors placeholder:font-sans placeholder:text-[13.5px] placeholder:text-[#7D776C] hover:border-[#D8CCB8] focus:border-[#C99038] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#DDA650]/25 disabled:cursor-not-allowed disabled:opacity-50"
           />
         </div>
 
         <div
-          className={
-            compact ? "space-y-1.5" : "space-y-1.5 sm:col-span-7"
-          }
+          className={compact ? "space-y-1.5" : "space-y-1.5 sm:col-span-7"}
         >
           <label
             htmlFor={compact ? "reaudit-goal" : "audit-goal"}
-            className="block text-[12px] font-medium text-[#374151]"
+            className="block text-[12px] font-medium text-[#4A453D]"
           >
-            What should a first-time visitor accomplish?
+            Visitor goal
           </label>
           <input
             id={compact ? "reaudit-goal" : "audit-goal"}
             name="goal"
             type="text"
-            placeholder="e.g. Understand the product and request a demo"
+            placeholder="e.g. Request a demo or sign up"
             value={goal}
             onChange={(e) => setGoal(e.target.value)}
             disabled={isSubmitting}
             maxLength={500}
             required
-            className="flex h-11 w-full rounded-lg border border-[#E5E7EB] bg-[#FAFAFB] px-3.5 text-[14px] text-[#0F172A] transition-colors placeholder:text-[13.5px] placeholder:text-[#94A3B8] hover:border-[#CBD5E1] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex h-11 w-full rounded-xl border border-[#E8DFD1] bg-[#FDFBF7] px-3.5 text-[14px] text-[#0D1D2C] caret-[#C99038] transition-colors placeholder:text-[13.5px] placeholder:text-[#7D776C] hover:border-[#D8CCB8] focus:border-[#C99038] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#DDA650]/25 disabled:cursor-not-allowed disabled:opacity-50"
           />
         </div>
       </div>
@@ -168,13 +155,13 @@ export function AuditForm({
       {error && (
         <div
           role="alert"
-          className="mt-3.5 flex items-start gap-2.5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-left text-[12.5px] leading-relaxed text-[#B91C1C]"
+          className="mt-3.5 flex items-start gap-2.5 rounded-xl border border-[#EFC4C4] bg-[#FDF2F2] px-3.5 py-2.5 text-left text-[12.5px] leading-relaxed text-[#8F2020]"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <div className="space-y-0.5">
             <p>{error}</p>
             {missingEnvVars.length > 0 && (
-              <p className="font-mono text-[11px] text-[#7F1D1D]">
+              <p className="font-mono text-[11px] text-[#7A1D1D]">
                 Missing: {missingEnvVars.join(", ")}
               </p>
             )}
@@ -190,31 +177,49 @@ export function AuditForm({
         }
       >
         {!compact && (
-          <p className="text-[12px] text-[#64748B]">
-            Desktop (1440×900) and mobile (390×844) captures of public URLs.
+          <p className="text-[12px] text-[#5E5A52]">
+            Desktop (1440×900) &amp; mobile (390×844) PNGs.
           </p>
         )}
         <motion.button
           type="submit"
           disabled={isSubmitting}
-          whileHover={isSubmitting ? undefined : { y: -1 }}
           whileTap={isSubmitting ? undefined : { scale: 0.98 }}
           transition={{ duration: 0.14 }}
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0F172A] px-5 text-[14px] font-medium text-white transition-colors hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-[#0D1D2C] px-5 text-[13.5px] font-medium text-white transition-colors hover:bg-[#172B3F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C99038] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSubmitting ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              Starting audit…
+              Starting…
             </>
           ) : (
             <>
               {ctaLabel}
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-3.5 w-3.5" />
             </>
           )}
         </motion.button>
       </div>
+    </>
+  );
+
+  if (compact) {
+    return (
+      <form onSubmit={handleSubmit} className="space-y-3" noValidate>
+        {formInner}
+      </form>
+    );
+  }
+
+  return (
+    <form
+      id="audit-form"
+      onSubmit={handleSubmit}
+      className="bg-hero-gold rounded-[24px] p-3 text-left shadow-[0_18px_45px_-20px_rgba(13,29,44,0.22)] sm:p-3.5"
+      noValidate
+    >
+      <div className="rounded-[18px] bg-white p-4 sm:p-5">{formInner}</div>
     </form>
   );
 }
