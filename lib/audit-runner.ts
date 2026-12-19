@@ -24,6 +24,22 @@ function classifyError(error: unknown): { code: string; message: string } {
     return { code: error.code, message: error.message };
   }
   if (error instanceof Error) {
+    // Provide clearer diagnostics for common Anchor Browser HTTP errors.
+    const status = (error as { status?: unknown }).status;
+    if (status === 402 || /insufficient credits/i.test(error.message)) {
+      return {
+        code: "ANCHOR_INSUFFICIENT_CREDITS",
+        message:
+          "Anchor Browser rejected session creation (402: insufficient credits balance). Add credits to your Anchor Browser account and retry.",
+      };
+    }
+    if (status === 401) {
+      return {
+        code: "ANCHOR_UNAUTHORIZED",
+        message:
+          "Anchor Browser rejected the API key (401 Unauthorized). Check ANCHORBROWSER_API_KEY and retry.",
+      };
+    }
     // Keep error messages user-friendly and free of potential secrets/tokens.
     const sanitized = error.message
       .replace(/api[_-]?key[=:\s]+[^\s&]+/gi, "[redacted]")

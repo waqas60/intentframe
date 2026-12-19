@@ -11,7 +11,7 @@ import {
 } from "@/lib/url-security";
 
 export const runtime = "nodejs";
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 export async function POST(request: Request) {
   let rawBody: unknown;
