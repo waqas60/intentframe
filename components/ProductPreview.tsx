@@ -12,19 +12,19 @@ import { ScreenshotTabs, type ActiveViewportTab } from "./ScreenshotTabs";
 
 function DesktopExampleFrame() {
   return (
-    <div className="bg-white p-6 text-left text-neutral-900 sm:p-8">
-      <div className="flex items-center justify-between border-b border-neutral-200 pb-4">
-        <div className="flex items-center gap-2">
+    <div className="bg-white p-4 text-left text-neutral-900 sm:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 pb-4">
+        <div className="flex shrink-0 items-center gap-2">
           <div className="h-3.5 w-3.5 rounded-sm bg-neutral-900" />
-          <span className="text-xs font-semibold tracking-tight">
+          <span className="whitespace-nowrap text-xs font-semibold tracking-tight">
             Northbeam Ops
           </span>
         </div>
-        <div className="flex items-center gap-4 text-[11px] text-neutral-500">
-          <span>Features</span>
-          <span>Pricing</span>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-neutral-500 sm:gap-4">
+          <span className="hidden sm:inline">Features</span>
+          <span className="hidden sm:inline">Pricing</span>
           <span>Docs</span>
-          <span className="rounded border border-neutral-300 px-2.5 py-1 text-neutral-700">
+          <span className="whitespace-nowrap rounded border border-neutral-300 px-2.5 py-1 text-neutral-700">
             Book demo
           </span>
         </div>

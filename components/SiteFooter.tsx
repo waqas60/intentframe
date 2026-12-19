@@ -13,7 +13,7 @@ export function SiteFooter() {
             behaviour, or full accessibility compliance.
           </p>
         </div>
-        <div className="flex items-center gap-5">
+        <div className="flex shrink-0 items-center gap-5 whitespace-nowrap">
           <Link href="/" className="transition-colors hover:text-foreground">
             New audit
           </Link>
