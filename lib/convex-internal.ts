@@ -7,6 +7,7 @@ import type {
   FindingConfidence,
   FindingSeverity,
   FindingViewport,
+  ScreenshotProvider,
 } from "./audit-types";
 
 export class ConvexBackendError extends Error {
@@ -106,6 +107,7 @@ export async function createAuditInConvex(input: {
 export async function updateAuditStatusInConvex(input: {
   auditId: string;
   status: AuditStatus;
+  captureProvider?: ScreenshotProvider;
   anchorSessionId?: string;
   anchorSessionCleanedUp?: boolean;
   desktopStorageId?: string;
@@ -189,6 +191,7 @@ export async function finalizeAuditInConvex(input: {
     previousFindingId?: string;
   }>;
   comparisonSummary?: Omit<ComparisonSummary, "confirmedFixed">;
+  captureProvider?: ScreenshotProvider;
   anchorSessionCleanedUp: boolean;
 }): Promise<{ auditId: string; findingCount: number }> {
   return postInternalJson("/internal/audits/finalize", input);

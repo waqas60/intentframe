@@ -9,6 +9,7 @@ import {
   findingConfidenceValidator,
   findingSeverityValidator,
   findingViewportValidator,
+  screenshotProviderValidator,
 } from "./validators";
 
 export default defineSchema({
@@ -40,6 +41,7 @@ export default defineSchema({
     mobileMeta: v.optional(captureMetaValidator),
     analysisSummary: v.optional(v.string()),
     modelUsed: v.optional(v.string()),
+    captureProvider: v.optional(screenshotProviderValidator),
     anchorSessionId: v.optional(v.string()),
     anchorSessionCleanedUp: v.optional(v.boolean()),
     findingCount: v.optional(v.number()),

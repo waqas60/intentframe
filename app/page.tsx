@@ -8,7 +8,7 @@ const STEPS = [
     number: "01",
     title: "Capture real screens",
     description:
-      "Anchor Browser opens your public URL in an isolated cloud browser and captures desktop (1440×900) and mobile (390×844) PNGs, then stores them in Convex File Storage.",
+      "Firecrawl opens your public URL with fresh capture settings and returns desktop (1440×900) and mobile (390×844) PNGs, downloaded immediately and stored in Convex File Storage.",
   },
   {
     number: "02",

@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { getConfiguredModelId, hasVisionModelCredentials } from "@/lib/mastra-audit";
+import {
+  getScreenshotProvider,
+  hasScreenshotProviderCredentials,
+} from "@/lib/screenshot-provider";
 
 export const runtime = "nodejs";
 
@@ -14,14 +18,18 @@ export async function GET() {
   const internalSecretConfigured = Boolean(
     (process.env.INTENTFRAME_INTERNAL_SECRET?.trim().length ?? 0) >= 16,
   );
-  const anchorConfigured = Boolean(process.env.ANCHORBROWSER_API_KEY?.trim());
+  const screenshotProvider = getScreenshotProvider();
+  const screenshotConfigured =
+    hasScreenshotProviderCredentials(screenshotProvider).ok;
   const visionConfigured = hasVisionModelCredentials();
 
   return NextResponse.json({
     ok: true,
     integrations: {
       convex: convexConfigured && convexSiteConfigured && internalSecretConfigured,
-      anchorBrowser: anchorConfigured,
+      screenshotProvider,
+      firecrawl: Boolean(process.env.FIRECRAWL_API_KEY?.trim()),
+      screenshotReady: screenshotConfigured,
       mastraVision: visionConfigured,
       model: getConfiguredModelId(),
     },

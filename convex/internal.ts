@@ -7,6 +7,7 @@ import {
   comparisonEntryValidator,
   comparisonSummaryValidator,
   findingInputValidator,
+  screenshotProviderValidator,
 } from "./validators";
 
 const IN_PROGRESS_STATUSES = new Set<Doc<"audits">["status"]>([
@@ -132,6 +133,7 @@ export const updateAuditStatus = internalMutation({
   args: {
     auditId: v.id("audits"),
     status: auditStatusValidator,
+    captureProvider: v.optional(screenshotProviderValidator),
     anchorSessionId: v.optional(v.string()),
     anchorSessionCleanedUp: v.optional(v.boolean()),
     desktopStorageId: v.optional(v.id("_storage")),
@@ -152,6 +154,9 @@ export const updateAuditStatus = internalMutation({
       updatedAt: Date.now(),
     };
 
+    if (args.captureProvider !== undefined) {
+      patch.captureProvider = args.captureProvider;
+    }
     if (args.anchorSessionId !== undefined) {
       patch.anchorSessionId = args.anchorSessionId;
     }
@@ -222,6 +227,7 @@ export const finalizeAuditResults = internalMutation({
     findings: v.array(findingInputValidator),
     comparisons: v.array(comparisonEntryValidator),
     comparisonSummary: v.optional(comparisonSummaryValidator),
+    captureProvider: v.optional(screenshotProviderValidator),
     anchorSessionCleanedUp: v.boolean(),
   },
   handler: async (ctx, args) => {
@@ -286,6 +292,7 @@ export const finalizeAuditResults = internalMutation({
       modelUsed: args.modelUsed,
       findingCount: insertedFindingIds.length,
       comparisonSummary: args.comparisonSummary,
+      captureProvider: args.captureProvider,
       anchorSessionCleanedUp: args.anchorSessionCleanedUp,
     });
 

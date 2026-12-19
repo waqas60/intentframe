@@ -11,6 +11,8 @@ export const AUDIT_STATUSES = [
 
 export type AuditStatus = (typeof AUDIT_STATUSES)[number];
 
+export type ScreenshotProvider = "firecrawl" | "anchor";
+
 export const ACTIVE_AUDIT_STEPS: ReadonlyArray<{
   status: Exclude<AuditStatus, "failed">;
   label: string;
@@ -23,18 +25,18 @@ export const ACTIVE_AUDIT_STEPS: ReadonlyArray<{
   },
   {
     status: "opening_browser",
-    label: "Opening cloud browser",
-    description: "Starting an isolated Anchor Browser session over CDP.",
+    label: "Starting screenshot capture",
+    description: "Preparing a fresh remote browser capture request.",
   },
   {
     status: "capturing_desktop",
     label: "Capturing desktop screenshot",
-    description: "Rendering the page at 1440 × 900 and storing the PNG in Convex.",
+    description: "Rendering the page at 1440 × 900 PNG and storing it in Convex.",
   },
   {
     status: "capturing_mobile",
     label: "Capturing mobile screenshot",
-    description: "Rendering the page at 390 × 844 and storing the PNG in Convex.",
+    description: "Rendering the page at 390 × 844 PNG and storing it in Convex.",
   },
   {
     status: "analyzing",

@@ -3,6 +3,10 @@ import { after, NextResponse } from "next/server";
 import { runAuditPipeline } from "@/lib/audit-runner";
 import { ConvexBackendError, createAuditInConvex } from "@/lib/convex-internal";
 import { hasVisionModelCredentials } from "@/lib/mastra-audit";
+import {
+  getScreenshotProvider,
+  hasScreenshotProviderCredentials,
+} from "@/lib/screenshot-provider";
 import { startAuditRequestSchema } from "@/lib/schemas";
 import {
   parseAndValidateUrlSyntax,
@@ -52,9 +56,11 @@ export async function POST(request: Request) {
   }
 
   // Fail fast with clear setup feedback when required server credentials are missing.
+  const provider = getScreenshotProvider();
+  const providerCreds = hasScreenshotProviderCredentials(provider);
   const missing: string[] = [];
-  if (!process.env.ANCHORBROWSER_API_KEY?.trim()) {
-    missing.push("ANCHORBROWSER_API_KEY");
+  if (!providerCreds.ok) {
+    missing.push(providerCreds.missingEnvVar);
   }
   if (!hasVisionModelCredentials()) {
     missing.push("GOOGLE_GENERATIVE_AI_API_KEY");

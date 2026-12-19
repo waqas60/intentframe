@@ -54,6 +54,7 @@ interface AuditReportViewProps {
     mobileMeta: CaptureMeta | null;
     analysisSummary: string | null;
     modelUsed: string | null;
+    captureProvider: "firecrawl" | "anchor" | null;
     anchorSessionCleanedUp: boolean;
     previousAuditId: string | null;
     comparisonSummary: Omit<ComparisonSummary, "confirmedFixed"> | null;
@@ -294,7 +295,13 @@ export function AuditReportView({
           desktopMeta={audit.desktopMeta}
           mobileMeta={audit.mobileMeta}
           highlighted={highlighted}
-          label={audit.anchorSessionCleanedUp ? "Session closed" : undefined}
+          label={
+            audit.captureProvider === "firecrawl"
+              ? "Firecrawl PNG"
+              : audit.captureProvider === "anchor" && audit.anchorSessionCleanedUp
+                ? "Session closed"
+                : undefined
+          }
         />
       </section>
 

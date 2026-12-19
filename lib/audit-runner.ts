@@ -1,4 +1,3 @@
-import { captureWebsiteScreenshots } from "./anchor-browser";
 import {
   buildFindingFingerprint,
   compareAuditFindings,
@@ -10,7 +9,12 @@ import {
   uploadScreenshotToConvex,
   type FinalizeFindingPayload,
 } from "./convex-internal";
+import { FirecrawlCaptureError } from "./firecrawl";
 import { analyzeScreenshotsWithMastra } from "./mastra-audit";
+import {
+  captureWebsiteWithProvider,
+  getScreenshotProvider,
+} from "./screenshot-provider";
 import { UnsafeUrlError } from "./url-security";
 
 export interface RunAuditJobInput {
@@ -23,25 +27,29 @@ function classifyError(error: unknown): { code: string; message: string } {
   if (error instanceof UnsafeUrlError) {
     return { code: error.code, message: error.message };
   }
+  if (error instanceof FirecrawlCaptureError) {
+    return { code: error.code, message: error.message };
+  }
   if (error instanceof Error) {
-    // Provide clearer diagnostics for common Anchor Browser HTTP errors.
+    // Provide clearer diagnostics for optional Anchor Browser HTTP errors.
     const status = (error as { status?: unknown }).status;
     if (status === 402 || /insufficient credits/i.test(error.message)) {
       return {
-        code: "ANCHOR_INSUFFICIENT_CREDITS",
+        code: "CAPTURE_INSUFFICIENT_CREDITS",
         message:
-          "Anchor Browser rejected session creation (402: insufficient credits balance). Add credits to your Anchor Browser account and retry.",
+          "The screenshot provider rejected the request (402: insufficient credits balance). Check your provider credits and retry.",
       };
     }
     if (status === 401) {
       return {
-        code: "ANCHOR_UNAUTHORIZED",
+        code: "CAPTURE_UNAUTHORIZED",
         message:
-          "Anchor Browser rejected the API key (401 Unauthorized). Check ANCHORBROWSER_API_KEY and retry.",
+          "The screenshot provider rejected the API key (401 Unauthorized). Check your server credentials and retry.",
       };
     }
     // Keep error messages user-friendly and free of potential secrets/tokens.
     const sanitized = error.message
+      .replace(/fc-[a-zA-Z0-9_-]+/g, "[redacted]")
       .replace(/api[_-]?key[=:\s]+[^\s&]+/gi, "[redacted]")
       .replace(/Bearer\s+[^\s]+/gi, "Bearer [redacted]")
       .slice(0, 400);
@@ -55,11 +63,12 @@ function classifyError(error: unknown): { code: string; message: string } {
 
 /**
  * Executes the full IntentFrame pipeline asynchronously after the audit record
- * has been created in Convex, pushing every state transition and screenshot upload
+ * has been created in Convex, pushing every state transition and PNG upload
  * back into Convex so subscribed clients update in real time.
  */
 export async function runAuditPipeline(input: RunAuditJobInput): Promise<void> {
   const { auditId, url, goal } = input;
+  const provider = getScreenshotProvider();
   let desktopStorageId: string | undefined;
   let mobileStorageId: string | undefined;
   let anchorSessionCleanedUp = false;
@@ -68,58 +77,71 @@ export async function runAuditPipeline(input: RunAuditJobInput): Promise<void> {
     await updateAuditStatusInConvex({
       auditId,
       status: "opening_browser",
+      captureProvider: provider,
     });
 
-    const capture = await captureWebsiteScreenshots(url, {
-      onSessionCreated: async (sessionId) => {
-        await updateAuditStatusInConvex({
-          auditId,
-          status: "opening_browser",
-          anchorSessionId: sessionId,
-        });
+    const capture = await captureWebsiteWithProvider(
+      url,
+      {
+        onSessionCreated: async (sessionId) => {
+          await updateAuditStatusInConvex({
+            auditId,
+            status: "opening_browser",
+            captureProvider: provider,
+            anchorSessionId: sessionId,
+          });
+        },
+        onDesktopStarting: async () => {
+          await updateAuditStatusInConvex({
+            auditId,
+            status: "capturing_desktop",
+            captureProvider: provider,
+          });
+        },
+        onDesktopCaptured: async (buffer, meta) => {
+          const uploaded = await uploadScreenshotToConvex(buffer);
+          desktopStorageId = uploaded.storageId;
+          await updateAuditStatusInConvex({
+            auditId,
+            status: "capturing_desktop",
+            captureProvider: provider,
+            desktopStorageId,
+            desktopMeta: meta,
+          });
+        },
+        onMobileStarting: async () => {
+          await updateAuditStatusInConvex({
+            auditId,
+            status: "capturing_mobile",
+            captureProvider: provider,
+          });
+        },
+        onMobileCaptured: async (buffer, meta) => {
+          const uploaded = await uploadScreenshotToConvex(buffer);
+          mobileStorageId = uploaded.storageId;
+          await updateAuditStatusInConvex({
+            auditId,
+            status: "capturing_mobile",
+            captureProvider: provider,
+            mobileStorageId,
+            mobileMeta: meta,
+          });
+        },
       },
-      onDesktopStarting: async () => {
-        await updateAuditStatusInConvex({
-          auditId,
-          status: "capturing_desktop",
-        });
-      },
-      onDesktopCaptured: async (buffer, meta) => {
-        const uploaded = await uploadScreenshotToConvex(buffer);
-        desktopStorageId = uploaded.storageId;
-        await updateAuditStatusInConvex({
-          auditId,
-          status: "capturing_desktop",
-          desktopStorageId,
-          desktopMeta: meta,
-        });
-      },
-      onMobileStarting: async () => {
-        await updateAuditStatusInConvex({
-          auditId,
-          status: "capturing_mobile",
-        });
-      },
-      onMobileCaptured: async (buffer, meta) => {
-        const uploaded = await uploadScreenshotToConvex(buffer);
-        mobileStorageId = uploaded.storageId;
-        await updateAuditStatusInConvex({
-          auditId,
-          status: "capturing_mobile",
-          mobileStorageId,
-          mobileMeta: meta,
-        });
-      },
-    });
+      provider,
+    );
 
-    anchorSessionCleanedUp = capture.sessionCleanedUp;
+    anchorSessionCleanedUp = capture.anchorSessionCleanedUp ?? false;
 
     await updateAuditStatusInConvex({
       auditId,
       status: "analyzing",
-      anchorSessionCleanedUp,
+      captureProvider: capture.provider,
+      anchorSessionCleanedUp:
+        capture.provider === "anchor" ? anchorSessionCleanedUp : undefined,
     });
 
+    // Pass the exact PNG buffers uploaded to Convex File Storage into Mastra.
     const { analysis, modelUsed } = await analyzeScreenshotsWithMastra({
       url: capture.finalUrl,
       goal,
@@ -130,6 +152,7 @@ export async function runAuditPipeline(input: RunAuditJobInput): Promise<void> {
     await updateAuditStatusInConvex({
       auditId,
       status: "generating_findings",
+      captureProvider: capture.provider,
     });
 
     const formattedFindings: FinalizeFindingPayload[] = analysis.findings
@@ -209,6 +232,7 @@ export async function runAuditPipeline(input: RunAuditJobInput): Promise<void> {
       findings: formattedFindings,
       comparisons,
       comparisonSummary,
+      captureProvider: capture.provider,
       anchorSessionCleanedUp,
     });
   } catch (error) {
@@ -216,6 +240,7 @@ export async function runAuditPipeline(input: RunAuditJobInput): Promise<void> {
     await updateAuditStatusInConvex({
       auditId,
       status: "failed",
+      captureProvider: provider,
       errorCode: code,
       errorMessage: message,
       anchorSessionCleanedUp,

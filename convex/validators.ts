@@ -11,6 +11,11 @@ export const auditStatusValidator = v.union(
   v.literal("failed"),
 );
 
+export const screenshotProviderValidator = v.union(
+  v.literal("firecrawl"),
+  v.literal("anchor"),
+);
+
 export const findingCategoryValidator = v.union(
   v.literal("clarity"),
   v.literal("call_to_action"),
