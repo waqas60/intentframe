@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import ConvexClientProvider from "@/components/ConvexClientProvider";
+import { MotionProvider } from "@/components/MotionProvider";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -14,9 +15,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "IntentFrame — See your website through your visitor's eyes",
+  title: "IntentFrame — Find what gets in the way",
   description:
-    "Audit a public website against its intended visitor action using real desktop and mobile screenshots and structured AI vision findings.",
+    "See your website through your visitor's eyes. Capture desktop and mobile views and uncover visible usability problems before they cost attention.",
 };
 
 export default function RootLayout({
@@ -26,8 +27,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
-      <body className="min-h-screen bg-background font-sans text-foreground antialiased">
-        <ConvexClientProvider>{children}</ConvexClientProvider>
+      <body className="min-h-screen bg-background font-sans text-foreground antialiased selection:bg-[#2563EB]/15 selection:text-[#0F172A]">
+        <MotionProvider>
+          <ConvexClientProvider>{children}</ConvexClientProvider>
+        </MotionProvider>
       </body>
     </html>
   );

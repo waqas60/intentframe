@@ -23,8 +23,8 @@ function AuditQueryView({ auditId, accessToken }: AuditPageClientProps) {
 
   if (report === undefined) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 py-24 text-sm text-muted-foreground">
-        <Loader2 className="h-5 w-5 animate-spin text-primary" />
+      <div className="flex flex-col items-center justify-center gap-3 py-28 text-[14px] text-[#64748B]">
+        <Loader2 className="h-5 w-5 animate-spin text-[#2563EB]" />
         <span>Loading audit…</span>
       </div>
     );
@@ -32,21 +32,21 @@ function AuditQueryView({ auditId, accessToken }: AuditPageClientProps) {
 
   if (report === null) {
     return (
-      <div className="mx-auto max-w-lg rounded-lg border border-border bg-card p-6">
+      <div className="mx-auto max-w-lg rounded-xl border border-[#ECEEF2] bg-white p-6">
         <div className="flex items-start gap-3">
-          <Lock className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
+          <Lock className="mt-0.5 h-5 w-5 shrink-0 text-[#64748B]" />
           <div className="space-y-2">
-            <h1 className="text-base font-semibold text-foreground">
+            <h1 className="text-[16px] font-semibold text-[#0F172A]">
               Audit not found or link incomplete
             </h1>
-            <p className="text-sm leading-relaxed text-muted-foreground">
+            <p className="text-[14px] leading-relaxed text-[#64748B]">
               Reports require their full share link including the access token.
               Check that you copied the complete URL.
             </p>
             <div className="pt-2">
               <Link
                 href="/"
-                className="text-xs font-medium text-primary underline underline-offset-4"
+                className="text-[13px] font-medium text-[#2563EB] underline underline-offset-4"
               >
                 Start a new audit
               </Link>
@@ -58,12 +58,7 @@ function AuditQueryView({ auditId, accessToken }: AuditPageClientProps) {
   }
 
   if (report.audit.status !== "completed") {
-    return (
-      <AuditProgressView
-        audit={report.audit}
-        accessToken={accessToken}
-      />
-    );
+    return <AuditProgressView audit={report.audit} accessToken={accessToken} />;
   }
 
   return (
@@ -90,11 +85,11 @@ export function AuditPageClient({
 
   if (!accessToken) {
     return (
-      <div className="mx-auto max-w-lg rounded-lg border border-border bg-card p-6">
-        <h1 className="text-base font-semibold text-foreground">
+      <div className="mx-auto max-w-lg rounded-xl border border-[#ECEEF2] bg-white p-6">
+        <h1 className="text-[16px] font-semibold text-[#0F172A]">
           Missing report access token
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
+        <p className="mt-2 text-[14px] text-[#64748B]">
           IntentFrame protects saved reports with an unguessable token in the
           report URL. Open the full link returned when the audit started, or run
           a new audit.
@@ -102,7 +97,7 @@ export function AuditPageClient({
         <div className="mt-4">
           <Link
             href="/"
-            className="text-xs font-medium text-primary underline underline-offset-4"
+            className="text-[13px] font-medium text-[#2563EB] underline underline-offset-4"
           >
             Go to landing page
           </Link>

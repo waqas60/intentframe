@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { useMutation } from "convex/react";
 import { ArrowRight, ExternalLink, History, RefreshCw } from "lucide-react";
 import { api } from "@/convex/_generated/api";
@@ -15,7 +16,6 @@ import type {
   FindingSeverity,
   FindingViewport,
 } from "@/lib/audit-types";
-import { Button } from "@/components/ui/button";
 import { AuditForm } from "./AuditForm";
 import { FindingCard } from "./FindingCard";
 import { ScreenshotTabs, type ActiveViewportTab } from "./ScreenshotTabs";
@@ -106,7 +106,7 @@ export function AuditReportView({
       behavior: "smooth",
       block: "nearest",
     });
-    window.setTimeout(() => setHighlighted(false), 1400);
+    window.setTimeout(() => setHighlighted(false), 1200);
   }
 
   async function handleToggleConfirmFixed(
@@ -136,71 +136,76 @@ export function AuditReportView({
   ).length;
 
   return (
-    <div className="space-y-10">
-      <header className="space-y-4 border-b border-border pb-6">
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+      className="space-y-10"
+    >
+      <header className="space-y-5 border-b border-[#ECEEF2] pb-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 space-y-2">
-            <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-              <span>Audit report</span>
+            <div className="flex flex-wrap items-center gap-2.5 text-[12px] text-[#64748B]">
+              <span className="font-medium text-[#2563EB]">Audit report</span>
               <span>·</span>
-              <time dateTime={new Date(audit.completedAt ?? audit.startedAt).toISOString()}>
+              <time
+                dateTime={new Date(
+                  audit.completedAt ?? audit.startedAt,
+                ).toISOString()}
+              >
                 {formatAuditDate(audit.completedAt ?? audit.startedAt)}
               </time>
               {audit.modelUsed && (
                 <>
                   <span>·</span>
-                  <span className="font-mono text-[11px]">{audit.modelUsed}</span>
+                  <span className="font-mono text-[11px]">
+                    {audit.modelUsed}
+                  </span>
                 </>
               )}
             </div>
-            <h1 className="flex flex-wrap items-center gap-2 break-all text-xl font-semibold tracking-[-0.02em] text-foreground sm:text-2xl">
+
+            <h1 className="flex flex-wrap items-center gap-2 break-all text-[24px] font-semibold tracking-[-0.03em] text-[#0F172A] sm:text-[28px]">
               {audit.url}
               <a
                 href={audit.url}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`Open ${audit.url} in a new tab`}
-                className="text-muted-foreground transition-colors hover:text-foreground"
+                className="text-[#94A3B8] transition-colors hover:text-[#0F172A]"
               >
                 <ExternalLink className="h-4 w-4" />
               </a>
             </h1>
-            <p className="max-w-2xl text-sm leading-relaxed text-foreground/85">
-              <span className="font-medium text-foreground">
-                Visitor goal:{" "}
-              </span>
+
+            <p className="max-w-2xl text-[14.5px] leading-relaxed text-[#475569]">
+              <span className="font-medium text-[#0F172A]">Goal: </span>
               {audit.goal}
             </p>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              asChild
-              className="gap-1.5 text-xs"
+            <Link
+              href={`/history?siteId=${encodeURIComponent(site._id)}&token=${encodeURIComponent(accessToken)}`}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-3.5 text-[13px] font-medium text-[#0F172A] transition-colors hover:bg-[#F4F5F7]"
             >
-              <Link
-                href={`/history?siteId=${encodeURIComponent(site._id)}&token=${encodeURIComponent(accessToken)}`}
-              >
-                <History className="h-3.5 w-3.5" />
-                History
-              </Link>
-            </Button>
-            <Button
-              size="sm"
+              <History className="h-3.5 w-3.5 text-[#525866]" />
+              History
+            </Link>
+            <button
+              type="button"
               onClick={() => setShowReauditForm((prev) => !prev)}
-              className="gap-1.5 text-xs"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0F172A] px-3.5 text-[13px] font-medium text-white transition-all hover:bg-[#1E293B] active:scale-[0.98]"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               {showReauditForm ? "Close" : "Run another audit"}
-            </Button>
+            </button>
           </div>
         </div>
 
         {showReauditForm && (
-          <div className="rounded-lg border border-border bg-card p-5">
-            <p className="mb-3 text-xs text-muted-foreground">
+          <div className="rounded-xl border border-[#ECEEF2] bg-[#FAFAFB] p-5">
+            <p className="mb-3.5 text-[12.5px] text-[#64748B]">
               Run a fresh capture after making improvements. New findings will
               be compared deterministically against this audit.
             </p>
@@ -220,17 +225,17 @@ export function AuditReportView({
       {audit.comparisonSummary && previousAudit && (
         <section
           aria-labelledby="comparison-summary-heading"
-          className="rounded-lg border border-border bg-card p-5"
+          className="rounded-xl border border-[#ECEEF2] bg-white p-5 sm:p-6"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
             <div>
               <h2
                 id="comparison-summary-heading"
-                className="text-sm font-semibold text-foreground"
+                className="text-[14.5px] font-semibold text-[#0F172A]"
               >
                 Compared with previous audit
               </h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">
+              <p className="mt-0.5 text-[12.5px] text-[#64748B]">
                 Baseline from{" "}
                 {formatAuditDate(
                   previousAudit.completedAt ?? previousAudit.startedAt,
@@ -241,7 +246,7 @@ export function AuditReportView({
             </div>
             <Link
               href={`/audits/${encodeURIComponent(previousAudit._id)}?token=${encodeURIComponent(accessToken)}`}
-              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:opacity-80"
+              className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#2563EB] hover:opacity-80"
             >
               Open baseline
               <ArrowRight className="h-3.5 w-3.5" />
@@ -249,35 +254,27 @@ export function AuditReportView({
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-md border border-border bg-background p-3">
-              <p className="text-[11px] text-muted-foreground">
-                Still detected
-              </p>
-              <p className="mt-1 font-mono text-xl font-semibold text-foreground">
+            <div className="rounded-lg border border-[#F1F5F9] bg-[#FAFAFB] p-3.5">
+              <p className="text-[11.5px] text-[#64748B]">Still detected</p>
+              <p className="mt-1 font-mono text-2xl font-semibold tracking-tight text-[#0F172A]">
                 {audit.comparisonSummary.stillDetected}
               </p>
             </div>
-            <div className="rounded-md border border-border bg-background p-3">
-              <p className="text-[11px] text-muted-foreground">
-                No longer detected
-              </p>
-              <p className="mt-1 font-mono text-xl font-semibold text-primary">
+            <div className="rounded-lg border border-[#F1F5F9] bg-[#FAFAFB] p-3.5">
+              <p className="text-[11.5px] text-[#64748B]">No longer detected</p>
+              <p className="mt-1 font-mono text-2xl font-semibold tracking-tight text-[#2563EB]">
                 {audit.comparisonSummary.noLongerDetected}
               </p>
             </div>
-            <div className="rounded-md border border-border bg-background p-3">
-              <p className="text-[11px] text-muted-foreground">
-                Newly detected
-              </p>
-              <p className="mt-1 font-mono text-xl font-semibold text-foreground">
+            <div className="rounded-lg border border-[#F1F5F9] bg-[#FAFAFB] p-3.5">
+              <p className="text-[11.5px] text-[#64748B]">Newly detected</p>
+              <p className="mt-1 font-mono text-2xl font-semibold tracking-tight text-[#0F172A]">
                 {audit.comparisonSummary.newlyDetected}
               </p>
             </div>
-            <div className="rounded-md border border-border bg-background p-3">
-              <p className="text-[11px] text-muted-foreground">
-                Confirmed fixed
-              </p>
-              <p className="mt-1 font-mono text-xl font-semibold text-foreground">
+            <div className="rounded-lg border border-[#F1F5F9] bg-[#FAFAFB] p-3.5">
+              <p className="text-[11.5px] text-[#64748B]">Confirmed fixed</p>
+              <p className="mt-1 font-mono text-2xl font-semibold tracking-tight text-[#166534]">
                 {confirmedCount}
               </p>
             </div>
@@ -298,7 +295,8 @@ export function AuditReportView({
           label={
             audit.captureProvider === "firecrawl"
               ? "Firecrawl PNG"
-              : audit.captureProvider === "anchor" && audit.anchorSessionCleanedUp
+              : audit.captureProvider === "anchor" &&
+                  audit.anchorSessionCleanedUp
                 ? "Session closed"
                 : undefined
           }
@@ -306,27 +304,27 @@ export function AuditReportView({
       </section>
 
       <section aria-labelledby="findings-heading" className="space-y-4">
-        <div className="space-y-1">
-          <div className="flex items-baseline justify-between gap-4">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
             <h2
               id="findings-heading"
-              className="text-lg font-semibold tracking-[-0.015em] text-foreground"
+              className="text-[19px] font-semibold tracking-[-0.02em] text-[#0F172A]"
             >
               Findings ({findings.length})
             </h2>
-            <span className="text-xs text-muted-foreground">
-              Maximum 5 screenshot-backed findings per audit
+            <span className="text-[12px] text-[#64748B]">
+              Up to 5 screenshot-backed findings per audit
             </span>
           </div>
           {audit.analysisSummary && (
-            <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+            <p className="max-w-3xl text-[14px] leading-relaxed text-[#64748B]">
               {audit.analysisSummary}
             </p>
           )}
         </div>
 
         {findings.length === 0 ? (
-          <div className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground">
+          <div className="rounded-xl border border-[#ECEEF2] bg-[#FAFAFB] p-6 text-[14px] text-[#64748B]">
             No major visual usability barriers were flagged against this goal in
             the captured desktop and mobile viewports. This does not guarantee
             zero issues across other pages, states, or user contexts.
@@ -363,16 +361,17 @@ export function AuditReportView({
       {noLongerDetectedFindings.length > 0 && (
         <section
           aria-labelledby="no-longer-detected-heading"
-          className="space-y-3 border-t border-border pt-8"
+          className="space-y-3 border-t border-[#ECEEF2] pt-8"
         >
           <div>
             <h2
               id="no-longer-detected-heading"
-              className="text-base font-semibold text-foreground"
+              className="text-[16px] font-semibold tracking-[-0.015em] text-[#0F172A]"
             >
-              No longer detected in this audit ({noLongerDetectedFindings.length})
+              No longer detected in this audit (
+              {noLongerDetectedFindings.length})
             </h2>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-[12.5px] text-[#64748B]">
               These issues appeared in the baseline audit but were not matched
               in this capture. Confirm manually once you have verified the fix.
             </p>
@@ -404,6 +403,6 @@ export function AuditReportView({
           </div>
         </section>
       )}
-    </div>
+    </motion.div>
   );
 }

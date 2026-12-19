@@ -2,9 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
 import { AlertCircle, ArrowRight, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { upsertSavedSite } from "@/lib/local-history";
 
 interface AuditFormProps {
@@ -23,7 +22,7 @@ export function AuditForm({
   siteId,
   siteToken,
   previousAuditId,
-  ctaLabel = "Audit website",
+  ctaLabel = "Audit my website",
   compact = false,
 }: AuditFormProps) {
   const router = useRouter();
@@ -104,23 +103,28 @@ export function AuditForm({
 
   return (
     <form
+      id={compact ? undefined : "audit-form"}
       onSubmit={handleSubmit}
       className={
         compact
           ? "space-y-3"
-          : "rounded-lg border border-border bg-card p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-6"
+          : "rounded-xl border border-[#E5E7EB] bg-white p-4 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-5"
       }
       noValidate
     >
-      <div className={compact ? "grid gap-3" : "grid gap-4"}>
-        <div className="space-y-1.5 text-left">
+      <div className={compact ? "grid gap-3" : "grid gap-3.5 sm:grid-cols-12"}>
+        <div
+          className={
+            compact ? "space-y-1.5" : "space-y-1.5 sm:col-span-5"
+          }
+        >
           <label
             htmlFor={compact ? "reaudit-url" : "audit-url"}
-            className="block text-xs font-medium text-foreground"
+            className="block text-[12px] font-medium text-[#374151]"
           >
-            Public website URL
+            Website URL
           </label>
-          <Input
+          <input
             id={compact ? "reaudit-url" : "audit-url"}
             name="url"
             type="url"
@@ -130,29 +134,33 @@ export function AuditForm({
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             disabled={isSubmitting}
-            className="h-10 bg-background font-mono text-[13px] placeholder:font-sans placeholder:text-sm"
             required
+            className="flex h-11 w-full rounded-lg border border-[#E5E7EB] bg-[#FAFAFB] px-3.5 font-mono text-[13px] text-[#0F172A] transition-colors placeholder:font-sans placeholder:text-[13.5px] placeholder:text-[#94A3B8] hover:border-[#CBD5E1] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 disabled:cursor-not-allowed disabled:opacity-50"
           />
         </div>
 
-        <div className="space-y-1.5 text-left">
+        <div
+          className={
+            compact ? "space-y-1.5" : "space-y-1.5 sm:col-span-7"
+          }
+        >
           <label
             htmlFor={compact ? "reaudit-goal" : "audit-goal"}
-            className="block text-xs font-medium text-foreground"
+            className="block text-[12px] font-medium text-[#374151]"
           >
-            Intended visitor action
+            What should a first-time visitor accomplish?
           </label>
-          <textarea
+          <input
             id={compact ? "reaudit-goal" : "audit-goal"}
             name="goal"
-            rows={compact ? 2 : 3}
-            placeholder="What should a first-time visitor accomplish on this website?"
+            type="text"
+            placeholder="e.g. Understand the product and request a demo"
             value={goal}
             onChange={(e) => setGoal(e.target.value)}
             disabled={isSubmitting}
             maxLength={500}
             required
-            className="flex w-full resize-none rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex h-11 w-full rounded-lg border border-[#E5E7EB] bg-[#FAFAFB] px-3.5 text-[14px] text-[#0F172A] transition-colors placeholder:text-[13.5px] placeholder:text-[#94A3B8] hover:border-[#CBD5E1] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 disabled:cursor-not-allowed disabled:opacity-50"
           />
         </div>
       </div>
@@ -160,13 +168,13 @@ export function AuditForm({
       {error && (
         <div
           role="alert"
-          className="mt-4 flex items-start gap-2.5 rounded-md border border-destructive/25 bg-destructive/5 px-3.5 py-2.5 text-left text-xs leading-relaxed text-destructive"
+          className="mt-3.5 flex items-start gap-2.5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-left text-[12.5px] leading-relaxed text-[#B91C1C]"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <div className="space-y-1">
+          <div className="space-y-0.5">
             <p>{error}</p>
             {missingEnvVars.length > 0 && (
-              <p className="font-mono text-[11px] text-foreground/80">
+              <p className="font-mono text-[11px] text-[#7F1D1D]">
                 Missing: {missingEnvVars.join(", ")}
               </p>
             )}
@@ -174,15 +182,25 @@ export function AuditForm({
         </div>
       )}
 
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-left text-xs text-muted-foreground">
-          Captures desktop (1440×900) and mobile (390×844) views on public pages
-          only.
-        </p>
-        <Button
+      <div
+        className={
+          compact
+            ? "mt-3 flex justify-end"
+            : "mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+        }
+      >
+        {!compact && (
+          <p className="text-[12px] text-[#64748B]">
+            Desktop (1440×900) and mobile (390×844) captures of public URLs.
+          </p>
+        )}
+        <motion.button
           type="submit"
           disabled={isSubmitting}
-          className="h-10 shrink-0 px-5 text-sm font-medium"
+          whileHover={isSubmitting ? undefined : { y: -1 }}
+          whileTap={isSubmitting ? undefined : { scale: 0.98 }}
+          transition={{ duration: 0.14 }}
+          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0F172A] px-5 text-[14px] font-medium text-white transition-colors hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSubmitting ? (
             <>
@@ -195,7 +213,7 @@ export function AuditForm({
               <ArrowRight className="h-4 w-4" />
             </>
           )}
-        </Button>
+        </motion.button>
       </div>
     </form>
   );

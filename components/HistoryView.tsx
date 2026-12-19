@@ -77,8 +77,8 @@ function AuditPairComparison({
 
   if (pair === undefined || !comparison) {
     return (
-      <div className="flex items-center gap-2 py-8 text-xs text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin text-primary" />
+      <div className="flex items-center gap-2 py-8 text-[13px] text-[#64748B]">
+        <Loader2 className="h-4 w-4 animate-spin text-[#2563EB]" />
         Comparing audits…
       </div>
     );
@@ -86,7 +86,7 @@ function AuditPairComparison({
 
   if (pair === null) {
     return (
-      <p className="py-4 text-xs text-muted-foreground">
+      <p className="py-4 text-[13px] text-[#64748B]">
         Could not load both selected audits for comparison.
       </p>
     );
@@ -120,25 +120,25 @@ function AuditPairComparison({
   }
 
   return (
-    <div className="space-y-6 pt-4">
+    <div className="space-y-6 pt-5">
       <div className="grid grid-cols-3 gap-3">
-        <div className="rounded-md border border-border bg-background p-3">
-          <p className="text-[11px] text-muted-foreground">Still detected</p>
-          <p className="mt-1 font-mono text-xl font-semibold">
+        <div className="rounded-lg border border-[#F1F5F9] bg-[#FAFAFB] p-3.5">
+          <p className="text-[11.5px] text-[#64748B]">Still detected</p>
+          <p className="mt-1 font-mono text-2xl font-semibold text-[#0F172A]">
             {comparison.summary.stillDetected}
           </p>
         </div>
-        <div className="rounded-md border border-border bg-background p-3">
-          <p className="text-[11px] text-muted-foreground">
+        <div className="rounded-lg border border-[#F1F5F9] bg-[#FAFAFB] p-3.5">
+          <p className="text-[11.5px] text-[#64748B]">
             No longer detected
           </p>
-          <p className="mt-1 font-mono text-xl font-semibold text-primary">
+          <p className="mt-1 font-mono text-2xl font-semibold text-[#2563EB]">
             {comparison.summary.noLongerDetected}
           </p>
         </div>
-        <div className="rounded-md border border-border bg-background p-3">
-          <p className="text-[11px] text-muted-foreground">Newly detected</p>
-          <p className="mt-1 font-mono text-xl font-semibold">
+        <div className="rounded-lg border border-[#F1F5F9] bg-[#FAFAFB] p-3.5">
+          <p className="text-[11.5px] text-[#64748B]">Newly detected</p>
+          <p className="mt-1 font-mono text-2xl font-semibold text-[#0F172A]">
             {comparison.summary.newlyDetected}
           </p>
         </div>
@@ -284,20 +284,20 @@ function SiteHistoryDetail({
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#ECEEF2] pb-5">
         <div className="space-y-1.5">
-          <p className="text-xs text-muted-foreground">Site history</p>
-          <h2 className="break-all text-xl font-semibold tracking-[-0.02em] text-foreground">
+          <p className="text-[12px] font-medium text-[#2563EB]">Site history</p>
+          <h2 className="break-all text-[22px] font-semibold tracking-[-0.025em] text-[#0F172A]">
             {data.site.url}
           </h2>
-          <p className="max-w-2xl text-sm text-muted-foreground">
+          <p className="max-w-2xl text-[14px] text-[#64748B]">
             Goal: {data.site.goal}
           </p>
         </div>
         <Button
           size="sm"
           onClick={() => setShowReaudit((prev) => !prev)}
-          className="gap-1.5 text-xs"
+          className="gap-1.5 rounded-lg bg-[#0F172A] px-3.5 text-[13px] text-white hover:bg-[#1E293B]"
         >
           <RefreshCw className="h-3.5 w-3.5" />
           {showReaudit ? "Close" : "Run another audit"}
@@ -305,7 +305,7 @@ function SiteHistoryDetail({
       </div>
 
       {showReaudit && (
-        <div className="rounded-lg border border-border bg-card p-5">
+        <div className="rounded-xl border border-[#ECEEF2] bg-[#FAFAFB] p-5">
           <AuditForm
             initialUrl={data.site.url}
             initialGoal={data.site.goal}
@@ -319,28 +319,28 @@ function SiteHistoryDetail({
       )}
 
       <div className="space-y-3">
-        <h3 className="text-sm font-semibold text-foreground">
+        <h3 className="text-[14px] font-semibold text-[#0F172A]">
           Audits ({data.audits.length})
         </h3>
-        <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+        <div className="divide-y divide-[#F1F5F9] overflow-hidden rounded-xl border border-[#ECEEF2] bg-white">
           {data.audits.map((audit) => (
             <div
               key={audit._id}
-              className="flex flex-wrap items-center justify-between gap-4 px-5 py-4"
+              className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[#FAFAFB]"
             >
               <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap items-center gap-2.5 text-xs">
-                  <span className="font-medium capitalize text-foreground">
+                <div className="flex flex-wrap items-center gap-2.5 text-[12.5px]">
+                  <span className="font-medium capitalize text-[#0F172A]">
                     {audit.status.replaceAll("_", " ")}
                   </span>
-                  <span className="text-muted-foreground">·</span>
-                  <span className="text-muted-foreground">
+                  <span className="text-[#CBD5E1]">·</span>
+                  <span className="text-[#64748B]">
                     {formatDate(audit.completedAt ?? audit.startedAt)}
                   </span>
                   {audit.status === "completed" && (
                     <>
-                      <span className="text-muted-foreground">·</span>
-                      <span className="font-mono text-muted-foreground">
+                      <span className="text-[#CBD5E1]">·</span>
+                      <span className="font-mono text-[11.5px] text-[#64748B]">
                         {audit.findingCount} finding
                         {audit.findingCount === 1 ? "" : "s"}
                       </span>
@@ -348,7 +348,7 @@ function SiteHistoryDetail({
                   )}
                 </div>
                 {audit.comparisonSummary && (
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-[12px] text-[#64748B]">
                     {audit.comparisonSummary.stillDetected} still detected ·{" "}
                     {audit.comparisonSummary.noLongerDetected} no longer
                     detected · {audit.comparisonSummary.newlyDetected} newly
@@ -356,7 +356,7 @@ function SiteHistoryDetail({
                   </p>
                 )}
                 {audit.errorMessage && (
-                  <p className="text-xs text-destructive">
+                  <p className="text-[12px] text-[#DC2626]">
                     {audit.errorMessage}
                   </p>
                 )}
@@ -364,7 +364,7 @@ function SiteHistoryDetail({
 
               <Link
                 href={`/audits/${encodeURIComponent(audit._id)}?token=${encodeURIComponent(accessToken)}`}
-                className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary hover:opacity-80"
+                className="inline-flex shrink-0 items-center gap-1 text-[12.5px] font-medium text-[#2563EB] hover:opacity-80"
               >
                 Open report
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -375,11 +375,11 @@ function SiteHistoryDetail({
       </div>
 
       {completedAudits.length >= 2 && (
-        <section className="rounded-lg border border-border bg-card p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+        <section className="rounded-xl border border-[#ECEEF2] bg-white p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ECEEF2] pb-4">
             <div className="flex items-center gap-2">
-              <GitCompare className="h-4 w-4 text-primary" />
-              <h3 className="text-sm font-semibold text-foreground">
+              <GitCompare className="h-4 w-4 text-[#2563EB]" />
+              <h3 className="text-[14.5px] font-semibold text-[#0F172A]">
                 Compare any two audits
               </h3>
             </div>
@@ -448,26 +448,29 @@ function SavedSitesList({ entries }: { entries: SavedSiteEntry[] }) {
 
   if (entries.length === 0) {
     return (
-      <div className="rounded-lg border border-border bg-card p-8 text-center">
-        <p className="text-sm font-medium text-foreground">
+      <div className="rounded-xl border border-[#ECEEF2] bg-white p-10 text-center">
+        <p className="text-[15px] font-medium text-[#0F172A]">
           No audits saved in this browser yet
         </p>
-        <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-muted-foreground">
+        <p className="mx-auto mt-1.5 max-w-md text-[13px] leading-relaxed text-[#64748B]">
           Run your first audit on the home page. Each site gets an unguessable
           share token stored locally so you can return, re-audit, and compare
           changes without creating an account.
         </p>
-        <Button asChild size="sm" className="mt-5">
-          <Link href="/">Audit a website</Link>
-        </Button>
+        <Link
+          href="/#audit-form"
+          className="mt-5 inline-flex h-10 items-center justify-center rounded-lg bg-[#0F172A] px-5 text-[13.5px] font-medium text-white transition-colors hover:bg-[#1E293B]"
+        >
+          Audit a website
+        </Link>
       </div>
     );
   }
 
   if (sites === undefined) {
     return (
-      <div className="flex items-center gap-2 py-12 text-sm text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin text-primary" />
+      <div className="flex items-center gap-2 py-12 text-[14px] text-[#64748B]">
+        <Loader2 className="h-4 w-4 animate-spin text-[#2563EB]" />
         Loading audit history…
       </div>
     );
@@ -475,27 +478,27 @@ function SavedSitesList({ entries }: { entries: SavedSiteEntry[] }) {
 
   if (sites.length === 0) {
     return (
-      <div className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground">
+      <div className="rounded-xl border border-[#ECEEF2] bg-white p-6 text-[14px] text-[#64748B]">
         Previously saved site tokens were not found on this Convex deployment.
       </div>
     );
   }
 
   return (
-    <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+    <div className="divide-y divide-[#F1F5F9] overflow-hidden rounded-xl border border-[#ECEEF2] bg-white">
       {sites.map((site) => (
         <div
           key={site.siteId}
-          className="flex flex-wrap items-center justify-between gap-4 px-5 py-4"
+          className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-[#FAFAFB]"
         >
           <div className="min-w-0 space-y-1">
-            <p className="truncate font-mono text-xs font-medium text-foreground">
+            <p className="truncate font-mono text-[13px] font-medium text-[#0F172A]">
               {site.url}
             </p>
-            <p className="line-clamp-1 text-xs text-muted-foreground">
+            <p className="line-clamp-1 text-[13px] text-[#64748B]">
               {site.goal}
             </p>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[12px] text-[#94A3B8]">
               {site.auditCount} audit{site.auditCount === 1 ? "" : "s"}
               {site.latestAudit && (
                 <>
@@ -510,18 +513,18 @@ function SavedSitesList({ entries }: { entries: SavedSiteEntry[] }) {
             </p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-3">
+          <div className="flex shrink-0 items-center gap-4">
             {site.latestAudit && (
               <Link
                 href={`/audits/${encodeURIComponent(site.latestAudit._id)}?token=${encodeURIComponent(site.accessToken)}`}
-                className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                className="text-[12.5px] font-medium text-[#64748B] transition-colors hover:text-[#0F172A]"
               >
                 Latest report
               </Link>
             )}
             <Link
               href={`/history?siteId=${encodeURIComponent(site.siteId)}&token=${encodeURIComponent(site.accessToken)}`}
-              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:opacity-80"
+              className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#2563EB] hover:opacity-80"
             >
               History &amp; compare
               <ArrowRight className="h-3.5 w-3.5" />
