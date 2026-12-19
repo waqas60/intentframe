@@ -2,7 +2,7 @@ import { httpRouter } from "convex/server";
 import { ConvexError } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { httpAction } from "./_generated/server";
+import { env, httpAction } from "./_generated/server";
 import type { FunctionArgs } from "convex/server";
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MiB
@@ -24,7 +24,7 @@ function timingSafeEqualString(a: string, b: string): boolean {
 }
 
 function authorizeInternalRequest(request: Request): Response | null {
-  const configuredSecret = process.env.INTENTFRAME_INTERNAL_SECRET;
+  const configuredSecret = env.INTENTFRAME_INTERNAL_SECRET;
   if (!configuredSecret || configuredSecret.length < 16) {
     return jsonResponse(
       { error: "INTENTFRAME_INTERNAL_SECRET is not configured on Convex." },

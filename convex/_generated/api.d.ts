@@ -9,7 +9,9 @@
  */
 
 import type * as audits from "../audits.js";
-import type * as internalModule from "../internal.js";
+import type * as http from "../http.js";
+import type * as internal_ from "../internal.js";
+import type * as validators from "../validators.js";
 
 import type {
   ApiFromModules,
@@ -19,7 +21,9 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   audits: typeof audits;
-  internal: typeof internalModule;
+  http: typeof http;
+  internal: typeof internal_;
+  validators: typeof validators;
 }>;
 
 /**
