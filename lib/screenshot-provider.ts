@@ -1,4 +1,3 @@
-import { captureWebsiteScreenshots } from "./anchor-browser";
 import type { CaptureMeta, ScreenshotProvider } from "./audit-types";
 import { captureScreenshotsWithFirecrawl } from "./firecrawl";
 
@@ -53,6 +52,7 @@ export async function captureWebsiteWithProvider(
   provider: ScreenshotProvider = getScreenshotProvider(),
 ): Promise<UnifiedCaptureResult> {
   if (provider === "anchor") {
+    const { captureWebsiteScreenshots } = await import("./anchor-browser");
     const capture = await captureWebsiteScreenshots(url, {
       onSessionCreated: callbacks.onSessionCreated,
       onDesktopStarting: callbacks.onDesktopStarting,
