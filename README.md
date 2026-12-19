@@ -8,10 +8,7 @@ Paste any public website URL and tell IntentFrame what a new visitor should do. 
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  A["Browser"] --> B["Next.js API"] --> C["Firecrawl"] --> D["Mastra + Gemini"] --> E["Convex"]
-```
+![IntentFrame architecture](./public/architecture.png)
 
 ## How It Works
 
